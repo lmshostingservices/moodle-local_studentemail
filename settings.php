@@ -5,6 +5,14 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Admin settings for local_studentemail.
@@ -22,7 +30,6 @@ defined('MOODLE_INTERNAL') || die();
 $hasaccess = $hassiteconfig || has_capability('local/studentemail:manage', context_system::instance());
 
 if ($hasaccess) {
-
     // Credit-unlock check — shows a warning notification in the admin UI.
     if (!defined('DOING_AJAX')) {
         require_once($CFG->dirroot . '/local/studentemail/classes/unlock_verifier.php');
@@ -31,13 +38,13 @@ if ($hasaccess) {
 
     // -------------------------------------------------------------------------
     // Parent category — appears as a single collapsible entry in Local plugins
-    // -------------------------------------------------------------------------
+    // -------------------------------------------------------------------------.
     $ADMIN->add('localplugins', new admin_category(
         'local_studentemail_cat',
         get_string('pluginname', 'local_studentemail')
     ));
 
-    // Dashboard link nested under the category
+    // Dashboard link nested under the category.
     $ADMIN->add('local_studentemail_cat', new admin_externalpage(
         'local_studentemail_dashboard',
         get_string('dashboard', 'local_studentemail'),
@@ -47,10 +54,10 @@ if ($hasaccess) {
 
     // -------------------------------------------------------------------------
     // Settings page (nested under same category)
-    // -------------------------------------------------------------------------
+    // -------------------------------------------------------------------------.
     $settings = new admin_settingpage('local_studentemail', get_string('settings_nav', 'local_studentemail'));
 
-    // --- cPanel Connection ---------------------------------------------------
+    // CPanel Connection.
     $settings->add(new admin_setting_heading(
         'local_studentemail/cpanel_heading',
         get_string('settings_cpanel', 'local_studentemail'),
@@ -88,7 +95,7 @@ if ($hasaccess) {
         ''
     ));
 
-    // --- Email Format --------------------------------------------------------
+    // Email Format.
     $settings->add(new admin_setting_heading(
         'local_studentemail/email_heading',
         get_string('settings_email', 'local_studentemail'),
@@ -155,7 +162,7 @@ if ($hasaccess) {
         PARAM_INT
     ));
 
-    // --- Mailbox Client (native IMAP) ----------------------------------------
+    // Mailbox Client (native IMAP).
     $settings->add(new admin_setting_heading(
         'local_studentemail/mailbox_heading',
         get_string('settings_mailbox', 'local_studentemail'),
@@ -169,7 +176,7 @@ if ($hasaccess) {
         '1'
     ));
 
-    // --- IMAP (for reading in mailbox) ----------------------------------------
+    // IMAP (for reading in mailbox).
     $settings->add(new admin_setting_heading(
         'local_studentemail/imap_heading',
         get_string('settings_imap', 'local_studentemail'),
@@ -211,7 +218,7 @@ if ($hasaccess) {
         '0'
     ));
 
-    // --- SMTP (for sending from mailbox) -------------------------------------
+    // SMTP (for sending from mailbox).
     $settings->add(new admin_setting_heading(
         'local_studentemail/smtp_heading',
         get_string('settings_smtp', 'local_studentemail'),
@@ -246,7 +253,7 @@ if ($hasaccess) {
         ]
     ));
 
-    // --- Webmail Portal (legacy external link — kept for fallback) ------------
+    // Webmail Portal (legacy external link — kept for fallback).
     $settings->add(new admin_setting_heading(
         'local_studentemail/webmail_heading',
         get_string('settings_webmail', 'local_studentemail'),
@@ -261,7 +268,7 @@ if ($hasaccess) {
         PARAM_URL
     ));
 
-    // --- Automation Rules ----------------------------------------------------
+    // Automation Rules.
     $settings->add(new admin_setting_heading(
         'local_studentemail/automation_heading',
         get_string('settings_automation', 'local_studentemail'),

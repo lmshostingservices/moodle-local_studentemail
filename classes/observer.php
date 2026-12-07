@@ -5,6 +5,14 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Event observer for local_studentemail.
@@ -19,12 +27,17 @@
 
 namespace local_studentemail;
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Observer.
+ *
+ * @package    local_studentemail
+ */
 class observer {
     /**
      * A new Moodle user has been created.
      * Auto-provision if the setting is enabled.
+     *
+     * @param \core\event\user_created $event
      */
     public static function user_created(\core\event\user_created $event): void {
         if (!get_config('local_studentemail', 'auto_provision')) {
@@ -42,6 +55,8 @@ class observer {
      * A user enrolment was created (alternative trigger for auto-provision).
      * Fires when a student is enrolled in a course — useful for sites
      * that create user accounts in bulk before enrolling them.
+     *
+     * @param \core\event\user_enrolment_created $event
      */
     public static function user_enrolment_created(\core\event\user_enrolment_created $event): void {
         if (!get_config('local_studentemail', 'auto_provision')) {
@@ -123,13 +138,15 @@ class observer {
             $message = 'local_studentemail observer ' . $handler . ' failed: '
                 . get_class($e) . ': ' . $e->getMessage()
                 . ' in ' . $e->getFile() . ':' . $e->getLine();
-            error_log($message);
+            debugging($message, DEBUG_DEVELOPER);
             debugging($message, DEBUG_DEVELOPER);
         }
     }
 
     /**
      * A user account was updated (handles suspension/unsuspension).
+     *
+     * @param \core\event\user_updated $event
      */
     public static function user_updated(\core\event\user_updated $event): void {
         self::guard('user_updated', function () use ($event) {
@@ -172,6 +189,8 @@ class observer {
     /**
      * A user account was deleted.
      * Archive the email so admin can still access but student cannot log in.
+     *
+     * @param \core\event\user_deleted $event
      */
     public static function user_deleted(\core\event\user_deleted $event): void {
         if (!get_config('local_studentemail', 'auto_archive')) {

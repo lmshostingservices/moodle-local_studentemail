@@ -5,6 +5,14 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * AJAX handler for the Student Email Manager admin dashboard.
@@ -55,7 +63,6 @@ $manager = new email_manager();
 
 try {
     switch ($action) {
-
         // -----------------------------------------------------------
         case 'create_email':
             $userid = required_param('userid', PARAM_INT);
@@ -158,8 +165,8 @@ try {
         // Diagnostic: shows raw cPanel API response + candidate matching
         // for the first 5 unlinked Moodle users. Admin-only debug tool.
         case 'diagnose_import':
-            $api_diag = new \local_studentemail\cpanel_api();
-            $diag     = $api_diag->diagnose_list_accounts();
+            $apidiag = new \local_studentemail\cpanel_api();
+            $diag     = $apidiag->diagnose_list_accounts();
 
             // Also grab first 5 unlinked Moodle users + their candidates.
             $unlinked = $DB->get_records_sql(
@@ -171,7 +178,7 @@ try {
                  LIMIT 5"
             );
 
-            $user_samples = [];
+            $usersamples = [];
             foreach ($unlinked as $u) {
                 $candidates = [];
                 if (!empty($u->username)) {
@@ -191,7 +198,7 @@ try {
                 if (strlen($first . $last) > 1) {
                     $candidates[] = $first . '.' . $last;
                 }
-                $user_samples[] = [
+                $usersamples[] = [
                     'userid'       => $u->id,
                     'username'     => $u->username,
                     'moodle_email' => $u->moodle_email,
@@ -199,7 +206,7 @@ try {
                 ];
             }
 
-            $diag['unlinked_samples'] = $user_samples;
+            $diag['unlinked_samples'] = $usersamples;
             $diag['unlinked_total']   = (int)$DB->count_records_sql(
                 "SELECT COUNT(*) FROM {user} u
                  LEFT JOIN {local_studentemail_accounts} sea ON sea.userid = u.id
@@ -207,17 +214,17 @@ try {
             );
 
             // SQL: emails already claimed by multiple userids (violates email_idx UNIQUE).
-            $email_dups = $DB->get_records_sql(
+            $emaildups = $DB->get_records_sql(
                 "SELECT email, COUNT(*) AS cnt, GROUP_CONCAT(userid ORDER BY userid SEPARATOR ', ') AS userids
                  FROM   {local_studentemail_accounts}
                  WHERE  email IS NOT NULL AND email != ''
                  GROUP BY email
                  HAVING COUNT(*) > 1"
             );
-            $diag['sql_email_duplicates'] = array_values($email_dups);
+            $diag['sql_email_duplicates'] = array_values($emaildups);
 
             // SQL: Moodle users with identical firstname+lastname (same firstname.lastname candidate → collision risk).
-            $name_dups = $DB->get_records_sql(
+            $namedups = $DB->get_records_sql(
                 "SELECT u.firstname, u.lastname, COUNT(*) AS cnt,
                         GROUP_CONCAT(u.id ORDER BY u.id SEPARATOR ', ') AS userids,
                         GROUP_CONCAT(u.username ORDER BY u.id SEPARATOR ', ') AS usernames
@@ -229,17 +236,17 @@ try {
                  ORDER BY cnt DESC
                  LIMIT 20"
             );
-            $diag['sql_name_duplicates'] = array_values($name_dups);
+            $diag['sql_name_duplicates'] = array_values($namedups);
 
             // SQL: emails in local_studentemail_accounts that DO NOT exist in cPanel
             // (orphaned records — cPanel mailbox was deleted but plugin record remains).
             $diag['sql_total_linked'] = (int)$DB->count_records('local_studentemail_accounts');
 
             // SQL: status breakdown of currently linked accounts.
-            $status_rows = $DB->get_records_sql(
+            $statusrows = $DB->get_records_sql(
                 "SELECT status, COUNT(*) AS cnt FROM {local_studentemail_accounts} GROUP BY status"
             );
-            $diag['sql_status_breakdown'] = array_values($status_rows);
+            $diag['sql_status_breakdown'] = array_values($statusrows);
 
             echo json_encode($diag);
             break;
@@ -249,15 +256,15 @@ try {
         // whether they matched a cPanel account, and why they didn't if not.
         // No DB writes — admin-only diagnostic tool.
         case 'dry_run_import':
-            $dry_api      = new \local_studentemail\cpanel_api();
-            $dry_result   = $dry_api->list_accounts();
-            if (!$dry_result['success']) {
-                echo json_encode(['success' => false, 'message' => $dry_result['message']]);
+            $dryapi      = new \local_studentemail\cpanel_api();
+            $dryresult   = $dryapi->list_accounts();
+            if (!$dryresult['success']) {
+                echo json_encode(['success' => false, 'message' => $dryresult['message']]);
                 break;
             }
-            $dry_domain = strtolower(trim(get_config('local_studentemail', 'email_domain')));
-            $dry_map    = [];
-            foreach (($dry_result['accounts'] ?? []) as $acct) {
+            $drydomain = strtolower(trim(get_config('local_studentemail', 'email_domain')));
+            $drymap    = [];
+            foreach (($dryresult['accounts'] ?? []) as $acct) {
                 $acct = (array)$acct;
                 $raw  = strtolower(trim($acct['login'] ?? ''));
                 $lp   = strpos($raw, '@') !== false ? substr($raw, 0, strpos($raw, '@')) : $raw;
@@ -270,13 +277,13 @@ try {
                     $lp  = strpos($raw, '@') !== false ? substr($raw, 0, strpos($raw, '@')) : $raw;
                 }
                 if (!empty($lp)) {
-                    $dry_map[$lp] = $lp . '@' . $dry_domain;
+                    $drymap[$lp] = $lp . '@' . $drydomain;
                 }
             }
 
             $fmt = get_config('local_studentemail', 'email_format') ?: 'autonumber';
 
-            $dry_unlinked = $DB->get_records_sql(
+            $dryunlinked = $DB->get_records_sql(
                 "SELECT u.id, u.username, u.firstname, u.lastname, u.email AS moodle_email, u.idnumber
                  FROM   {user} u
                  LEFT JOIN {local_studentemail_accounts} sea ON sea.userid = u.id
@@ -284,10 +291,10 @@ try {
                  ORDER BY u.lastname, u.firstname, u.id"
             );
 
-            $dry_rows    = [];
-            $matched_ct  = 0;
-            $no_match_ct = 0;
-            foreach ($dry_unlinked as $u) {
+            $dryrows    = [];
+            $matchedct  = 0;
+            $nomatchct = 0;
+            foreach ($dryunlinked as $u) {
                 $candidates = [];
                 if (!empty($u->username)) {
                     if (strpos($u->username, '@') !== false) {
@@ -304,9 +311,9 @@ try {
                 if ($fmt !== 'autonumber') {
                     if ($fmt === 'username' && !empty($u->username)) {
                         $candidates[] = strtolower(preg_replace('/[^a-z0-9._-]/i', '', $u->username));
-                    } elseif ($fmt === 'idnumber' && !empty($u->idnumber)) {
+                    } else if ($fmt === 'idnumber' && !empty($u->idnumber)) {
                         $candidates[] = strtolower(preg_replace('/[^a-z0-9._-]/i', '', $u->idnumber));
-                    } elseif ($fmt === 'firstlast') {
+                    } else if ($fmt === 'firstlast') {
                         $first = strtolower(preg_replace('/[^a-z]/i', '', $u->firstname));
                         $last  = strtolower(preg_replace('/[^a-z]/i', '', $u->lastname));
                         $candidates[] = $first . '.' . $last;
@@ -319,40 +326,40 @@ try {
                 }
                 $candidates = array_values(array_unique(array_filter($candidates)));
 
-                $matched_email = null;
-                $matched_by    = null;
+                $matchedemail = null;
+                $matchedby    = null;
                 foreach ($candidates as $c) {
-                    if (isset($dry_map[$c])) {
-                        $matched_email = $dry_map[$c];
-                        $matched_by    = $c;
+                    if (isset($drymap[$c])) {
+                        $matchedemail = $drymap[$c];
+                        $matchedby    = $c;
                         break;
                     }
                 }
 
-                if ($matched_email) {
-                    $matched_ct++;
+                if ($matchedemail) {
+                    $matchedct++;
                 } else {
-                    $no_match_ct++;
+                    $nomatchct++;
                 }
 
-                $dry_rows[] = [
+                $dryrows[] = [
                     'userid'        => (int)$u->id,
                     'username'      => $u->username,
                     'fullname'      => trim($u->firstname . ' ' . $u->lastname),
                     'moodle_email'  => $u->moodle_email,
                     'candidates'    => $candidates,
-                    'matched_email' => $matched_email,
-                    'matched_by'    => $matched_by,
+                    'matched_email' => $matchedemail,
+                    'matched_by'    => $matchedby,
                 ];
             }
 
             echo json_encode([
                 'success'       => true,
-                'cpanel_count'  => count($dry_map),
-                'unlinked_total'=> count($dry_rows),
-                'would_match'   => $matched_ct,
-                'no_match'      => $no_match_ct,
-                'rows'          => $dry_rows,
+                'cpanel_count'  => count($drymap),
+                'unlinked_total' => count($dryrows),
+                'would_match'   => $matchedct,
+                'no_match'      => $nomatchct,
+                'rows'          => $dryrows,
             ]);
             break;
 
@@ -365,33 +372,33 @@ try {
                 break;
             }
             // Build a flat list of emails from cPanel.
-            $cpanel_emails = [];
+            $cpanelemails = [];
             foreach (($result['accounts'] ?? []) as $acct) {
                 $email = '';
                 if (!empty($acct['email'])) {
                     $email = $acct['email'];
-                } elseif (!empty($acct['login']) && !empty($acct['domain'])) {
+                } else if (!empty($acct['login']) && !empty($acct['domain'])) {
                     $email = $acct['login'] . '@' . $acct['domain'];
-                } elseif (!empty($acct['user']) && !empty($acct['domain'])) {
+                } else if (!empty($acct['user']) && !empty($acct['domain'])) {
                     $email = $acct['user'] . '@' . $acct['domain'];
                 }
                 if (!empty($email) && strpos($email, '@') !== false) {
-                    $cpanel_emails[] = strtolower(trim($email));
+                    $cpanelemails[] = strtolower(trim($email));
                 }
             }
-            $cpanel_emails = array_unique($cpanel_emails);
-            sort($cpanel_emails);
+            $cpanelemails = array_unique($cpanelemails);
+            sort($cpanelemails);
             // Remove already-linked emails so only unlinked ones appear.
-            if (!empty($cpanel_emails)) {
-                [$in_sql, $in_params] = $DB->get_in_or_equal($cpanel_emails, SQL_PARAMS_NAMED);
+            if (!empty($cpanelemails)) {
+                [$insql, $inparams] = $DB->get_in_or_equal($cpanelemails, SQL_PARAMS_NAMED);
                 $linked = $DB->get_fieldset_select(
                     'local_studentemail_accounts',
                     'email',
-                    "LOWER(email) $in_sql",
-                    $in_params
+                    "LOWER(email) $insql",
+                    $inparams
                 );
                 $linked = array_map('strtolower', $linked);
-                $cpanel_emails = array_values(array_filter($cpanel_emails, function ($e) use ($linked) {
+                $cpanelemails = array_values(array_filter($cpanelemails, function ($e) use ($linked) {
                     return !in_array($e, $linked, true);
                 }));
             }
@@ -424,7 +431,7 @@ try {
                     }
                 }
 
-                $choices = $cpanel_emails;
+                $choices = $cpanelemails;
                 if ($current !== '' && !in_array($current, $choices, true)) {
                     $choices[] = $current;
                 }
@@ -455,7 +462,7 @@ try {
 
             echo json_encode([
                 'success'  => true,
-                'accounts' => $cpanel_emails,
+                'accounts' => $cpanelemails,
                 'options'  => $options,
             ]);
             break;
@@ -472,17 +479,18 @@ try {
             require_once($CFG->dirroot . '/lib/phpmailer/moodle_phpmailer.php');
             require_once($CFG->dirroot . '/local/studentemail/classes/email_manager.php');
 
-            $smtp_host = trim(get_config('local_studentemail', 'smtp_host') ?? '');
-            $smtp_port = (int)(get_config('local_studentemail', 'smtp_port') ?? 587);
-            $smtp_enc  = get_config('local_studentemail', 'smtp_encryption') ?: 'tls';
+            $smtphost = trim(get_config('local_studentemail', 'smtp_host') ?? '');
+            $smtpport = (int)(get_config('local_studentemail', 'smtp_port') ?? 587);
+            $smtpenc  = get_config('local_studentemail', 'smtp_encryption') ?: 'tls';
 
-            if (empty($smtp_host)) {
-                echo json_encode(['success' => false, 'message' => 'SMTP host is not configured. Go to Settings and enter your SMTP server hostname.']);
+            if (empty($smtphost)) {
+                echo json_encode(['success' => false, 'message' => 'SMTP host is not configured. Go to Settings' .
+                    ' and enter your SMTP server hostname.']);
                 break;
             }
 
             // Grab one active account to use as auth credentials.
-            $account_row = $DB->get_record_select(
+            $accountrow = $DB->get_record_select(
                 'local_studentemail_accounts',
                 "status = 'active'",
                 [],
@@ -490,25 +498,26 @@ try {
                 IGNORE_MULTIPLE
             );
 
-            if (!$account_row) {
-                echo json_encode(['success' => false, 'message' => 'No active student email accounts found. Create or link at least one account before testing SMTP.']);
+            if (!$accountrow) {
+                echo json_encode(['success' => false, 'message' => 'No active student email accounts found.' .
+                    ' Create or link at least one account before testing SMTP.']);
                 break;
             }
 
-            $mgr_test = new email_manager();
-            $smtp_user = $account_row->email;
-            $smtp_pass = $mgr_test->decrypt_password($account_row->emailpassword);
+            $mgrtest = new email_manager();
+            $smtpuser = $accountrow->email;
+            $smtppass = $mgrtest->decrypt_password($accountrow->emailpassword);
 
             $mail = new \moodle_phpmailer();
             $mail->isSMTP();
-            $mail->Host      = $smtp_host;
-            $mail->Port      = $smtp_port;
+            $mail->Host      = $smtphost;
+            $mail->Port      = $smtpport;
             $mail->SMTPAuth  = true;
-            $mail->Username  = $smtp_user;
-            $mail->Password  = $smtp_pass;
+            $mail->Username  = $smtpuser;
+            $mail->Password  = $smtppass;
             $mail->Timeout   = 10;
 
-            switch ($smtp_enc) {
+            switch ($smtpenc) {
                 case 'ssl':
                     $mail->SMTPSecure  = 'ssl';
                     break;
@@ -535,7 +544,9 @@ try {
                 $mail->smtpClose();
                 echo json_encode([
                     'success' => true,
-                    'message' => "SMTP connection successful! Connected to {$smtp_host}:{$smtp_port} using " . strtoupper($smtp_enc ?: 'plain') . " encryption and authenticated as {$smtp_user}.",
+                    'message' => "SMTP connection successful! Connected to {$smtphost}:{$smtpport} using "
+                        . strtoupper($smtpenc ?: 'plain') .
+                        " encryption and authenticated as {$smtpuser}.",
                 ]);
             } else {
                 $err = $mail->ErrorInfo ?: 'Connection refused or authentication failed.';
@@ -559,13 +570,14 @@ try {
             );
 
             if (empty($missing)) {
-                echo json_encode(['success' => true, 'message' => 'All active accounts already have a stored password. Nothing to fix.', 'fixed' => 0, 'errors' => 0]);
+                echo json_encode(['success' => true, 'message' => 'All active accounts already have a stored' .
+                    ' password. Nothing to fix.', 'fixed' => 0, 'errors' => 0]);
                 break;
             }
 
             $fixed  = 0;
             $errors = 0;
-            $error_details = [];
+            $errordetails = [];
 
             foreach ($missing as $row) {
                 $result = $manager->reset_password((int)$row->userid);
@@ -573,13 +585,13 @@ try {
                     $fixed++;
                 } else {
                     $errors++;
-                    $error_details[] = $row->email . ': ' . ($result['message'] ?? 'unknown error');
+                    $errordetails[] = $row->email . ': ' . ($result['message'] ?? 'unknown error');
                 }
             }
 
             $msg = "Fixed {$fixed} account(s).";
             if ($errors > 0) {
-                $msg .= " {$errors} failed: " . implode('; ', array_slice($error_details, 0, 5));
+                $msg .= " {$errors} failed: " . implode('; ', array_slice($errordetails, 0, 5));
             }
             echo json_encode(['success' => true, 'message' => $msg, 'fixed' => $fixed, 'errors' => $errors]);
             break;
@@ -588,7 +600,7 @@ try {
         case 'bulk_reset_all_passwords':
             // Reset cPanel passwords for ALL active accounts — not just missing ones.
             // Useful after bulk-linking via "Link Existing" where passwords are "managed externally".
-            $all_active = $DB->get_records_select(
+            $allactive = $DB->get_records_select(
                 'local_studentemail_accounts',
                 "status = 'active'",
                 [],
@@ -596,28 +608,28 @@ try {
                 'id, userid, email'
             );
 
-            if (empty($all_active)) {
+            if (empty($allactive)) {
                 echo json_encode(['success' => true, 'message' => 'No active accounts found.', 'fixed' => 0, 'errors' => 0]);
                 break;
             }
 
             $fixed  = 0;
             $errors = 0;
-            $error_details = [];
+            $errordetails = [];
 
-            foreach ($all_active as $row) {
+            foreach ($allactive as $row) {
                 $result = $manager->reset_password((int)$row->userid);
                 if ($result['success']) {
                     $fixed++;
                 } else {
                     $errors++;
-                    $error_details[] = $row->email . ': ' . ($result['message'] ?? 'unknown error');
+                    $errordetails[] = $row->email . ': ' . ($result['message'] ?? 'unknown error');
                 }
             }
 
             $msg = "Reset passwords for {$fixed} account(s).";
             if ($errors > 0) {
-                $msg .= " {$errors} failed: " . implode('; ', array_slice($error_details, 0, 5));
+                $msg .= " {$errors} failed: " . implode('; ', array_slice($errordetails, 0, 5));
             }
             echo json_encode(['success' => true, 'message' => $msg, 'fixed' => $fixed, 'errors' => $errors]);
             break;
@@ -629,84 +641,107 @@ try {
             require_once($CFG->dirroot . '/local/studentemail/classes/imap_client.php');
 
             // Resolve IMAP settings (auth_studentemail preferred, fallback to local_studentemail).
-            $imap_host = trim(get_config('auth_studentemail', 'imap_host') ?? '');
-            if (empty($imap_host)) $imap_host = trim(get_config('local_studentemail', 'imap_host') ?? '');
-            if (strpos($imap_host, ',') !== false) $imap_host = trim(explode(',', $imap_host)[0]);
+            $imaphost = trim(get_config('auth_studentemail', 'imap_host') ?? '');
+            if (empty($imaphost)) {
+                $imaphost = trim(get_config('local_studentemail', 'imap_host') ?? '');
+            }
+            if (strpos($imaphost, ',') !== false) {
+                $imaphost = trim(explode(',', $imaphost)[0]);
+            }
 
-            if (empty($imap_host)) {
+            if (empty($imaphost)) {
                 echo json_encode(['success' => false, 'message' => 'IMAP host is not configured. Go to Settings.']);
                 break;
             }
 
-            $imap_port  = (int)(get_config('auth_studentemail', 'imap_port')       ?: get_config('local_studentemail', 'imap_port')       ?: 993);
-            $imap_type  = get_config('auth_studentemail', 'imap_type')              ?: (get_config('local_studentemail', 'imap_type')       ?: 'imap');
-            $imap_enc   = get_config('auth_studentemail', 'imap_encryption')        ?: (get_config('local_studentemail', 'imap_encryption') ?: 'ssl');
-            $novalidate = !empty(get_config('auth_studentemail', 'imap_novalidate')) || !empty(get_config('local_studentemail', 'imap_novalidate'));
-            $strip_now  = !empty(get_config('auth_studentemail', 'strip_domain'))    || !empty(get_config('local_studentemail', 'imap_strip_domain'));
+            $imapport  = (int)(get_config('auth_studentemail', 'imap_port') ?: get_config(
+                'local_studentemail',
+                'imap_port'
+            ) ?: 993);
+            $imaptype  = get_config('auth_studentemail', 'imap_type') ?: (get_config('local_studentemail', 'imap_type') ?: 'imap');
+            $imapenc   = get_config(
+                'auth_studentemail',
+                'imap_encryption'
+            ) ?: (get_config('local_studentemail', 'imap_encryption') ?: 'ssl');
+            $novalidate = !empty(get_config('auth_studentemail', 'imap_novalidate'))
+                || !empty(get_config('local_studentemail', 'imap_novalidate'));
+            $stripnow  = !empty(get_config('auth_studentemail', 'strip_domain'))
+                || !empty(get_config('local_studentemail', 'imap_strip_domain'));
 
-            $imap_flags    = '/' . $imap_type;
-            if ($imap_enc === 'ssl')      $imap_flags .= '/ssl';
-            elseif ($imap_enc === 'tls')  $imap_flags .= '/tls';
-            if ($novalidate)              $imap_flags .= '/novalidate-cert';
+            $imapflags    = '/' . $imaptype;
+            if ($imapenc === 'ssl') {
+                $imapflags .= '/ssl';
+            } else if ($imapenc === 'tls') {
+                $imapflags .= '/tls';
+            }
+            if ($novalidate) {
+                $imapflags .= '/novalidate-cert';
+            }
 
-            $server_prefix = '{' . $imap_host . ':' . $imap_port . $imap_flags . '}';
+            $serverprefix = '{' . $imaphost . ':' . $imapport . $imapflags . '}';
 
             // Resolve which account to test.
-            $mgr_imap = new email_manager();
+            $mgrimap = new email_manager();
 
             if ($action === 'test_imap_student') {
-                $test_userid  = required_param('userid', PARAM_INT);
-                $imap_account = $DB->get_record(
+                $testuserid  = required_param('userid', PARAM_INT);
+                $imapaccount = $DB->get_record(
                     'local_studentemail_accounts',
-                    ['userid' => $test_userid],
+                    ['userid' => $testuserid],
                     'id, userid, email, emailpassword, status'
                 );
-                if (!$imap_account) {
+                if (!$imapaccount) {
                     echo json_encode(['success' => false, 'message' => 'No email account record found for this student.']);
                     break;
                 }
             } else {
-                $imap_account = $DB->get_record_select(
+                $imapaccount = $DB->get_record_select(
                     'local_studentemail_accounts',
                     "status = 'active' AND emailpassword IS NOT NULL AND emailpassword != ''",
                     [],
                     'id, userid, email, emailpassword, status',
                     IGNORE_MULTIPLE
                 );
-                if (!$imap_account) {
-                    echo json_encode(['success' => false, 'message' => 'No active accounts with stored passwords. Reset PW on at least one student first.']);
+                if (!$imapaccount) {
+                    echo json_encode(['success' => false, 'message' =>
+                        'No active accounts with stored passwords. Reset PW on at least one student first.']);
                     break;
                 }
             }
 
-            $imap_email = $imap_account->email;
-            $imap_pass  = $mgr_imap->decrypt_password($imap_account->emailpassword);
+            $imapemail = $imapaccount->email;
+            $imappass  = $mgrimap->decrypt_password($imapaccount->emailpassword);
 
-            if (empty($imap_pass)) {
-                echo json_encode(['success' => false, 'message' => 'Cannot decrypt stored password for ' . s($imap_email) . '. Click Reset PW on this student first.']);
+            if (empty($imappass)) {
+                echo json_encode(['success' => false, 'message' => 'Cannot decrypt stored password for ' . s($imapemail) .
+                    '. Click Reset PW on this student first.']);
                 break;
             }
 
             // Helper: open IMAP with a given username, list all folders + counts.
-            $probe = function (string $username) use ($server_prefix, $imap_pass): array {
-                $spec   = $server_prefix . 'INBOX';
+            $probe = function (string $username) use ($serverprefix, $imappass): array {
+                $spec   = $serverprefix . 'INBOX';
                 imap_errors(); // Clear prior error stack.
-                $stream = @imap_open($spec, $username, $imap_pass, 0, 2, ['DISABLE_AUTHENTICATOR' => 'GSSAPI']);
+                $stream = @imap_open($spec, $username, $imappass, 0, 2, ['DISABLE_AUTHENTICATOR' => 'GSSAPI']);
 
                 if (!$stream) {
                     $err = '';
                     $errs = imap_errors();
-                    if (is_array($errs)) $err = implode(' | ', $errs);
-                    if (empty($err)) $err = imap_last_error() ?: 'Connection refused or authentication failed';
+                    if (is_array($errs)) {
+                        $err = implode(' | ', $errs);
+                    }
+                    if (empty($err)) {
+                        $err = imap_last_error() ?: 'Connection refused or authentication failed';
+                    }
                     return ['connected' => false, 'error' => $err, 'username' => $username,
                             'spec' => $spec, 'inbox_count' => 0, 'folders' => []];
                 }
 
-                $inbox_count = imap_num_msg($stream);
-                $raw_folders = @imap_list($stream, $server_prefix, '*') ?: [];
+                $inboxcount = imap_num_msg($stream);
+                $rawfolders = @imap_list($stream, $serverprefix, '*') ?: [];
                 $folders = [];
-                foreach ($raw_folders as $fraw) {
-                    $fname = str_replace($server_prefix, '', $fraw);
+                foreach ($rawfolders as $fraw) {
+                    $fname = str_replace($serverprefix, '', $fraw);
                     if (function_exists('mb_convert_encoding')) {
                         $fname = @mb_convert_encoding($fname, 'UTF-8', 'UTF7-IMAP') ?: $fname;
                     }
@@ -714,62 +749,73 @@ try {
                     $fcount   = $reopened ? imap_num_msg($stream) : -1;
                     $folders[] = ['folder' => $fname, 'count' => $fcount];
                 }
-                @imap_reopen($stream, $server_prefix . 'INBOX');
+                @imap_reopen($stream, $serverprefix . 'INBOX');
                 @imap_close($stream);
 
                 return ['connected' => true, 'error' => '', 'username' => $username,
-                        'spec' => $spec, 'inbox_count' => $inbox_count, 'folders' => $folders];
+                        'spec' => $spec, 'inbox_count' => $inboxcount, 'folders' => $folders];
             };
 
             // Probe with current setting, then with the opposite.
-            $user_full  = $imap_email;
-            $user_local = preg_replace('/@.+$/', '', $imap_email);
+            $userfull  = $imapemail;
+            $userlocal = preg_replace('/@.+$/', '', $imapemail);
 
-            $username_a = $strip_now ? $user_local : $user_full;
-            $username_b = $strip_now ? $user_full  : $user_local;
-            $label_a    = $strip_now ? 'strip_domain=ON (localpart only — CURRENT)' : 'strip_domain=OFF (full email — CURRENT)';
-            $label_b    = $strip_now ? 'strip_domain=OFF (full email — OPPOSITE)'   : 'strip_domain=ON (localpart only — OPPOSITE)';
+            $usernamea = $stripnow ? $userlocal : $userfull;
+            $usernameb = $stripnow ? $userfull : $userlocal;
+            $labela    = $stripnow ? 'strip_domain=ON (localpart only — CURRENT)' : 'strip_domain=OFF (full email — CURRENT)';
+            $labelb    = $stripnow ? 'strip_domain=OFF (full email — OPPOSITE)' : 'strip_domain=ON (localpart only — OPPOSITE)';
 
-            $result_a = $probe($username_a);
-            $result_b = $probe($username_b);
+            $resulta = $probe($usernamea);
+            $resultb = $probe($usernameb);
 
             // Build recommendation.
             $fix = '';
-            $overall_success = false;
+            $overallsuccess = false;
 
-            $inbox_a  = $result_a['connected'] ? $result_a['inbox_count'] : -1;
-            $inbox_b  = $result_b['connected'] ? $result_b['inbox_count'] : -1;
-            $total_a  = $result_a['connected'] ? array_sum(array_column($result_a['folders'], 'count')) : -1;
-            $total_b  = $result_b['connected'] ? array_sum(array_column($result_b['folders'], 'count')) : -1;
+            $inboxa  = $resulta['connected'] ? $resulta['inbox_count'] : -1;
+            $inboxb  = $resultb['connected'] ? $resultb['inbox_count'] : -1;
+            $totala  = $resulta['connected'] ? array_sum(array_column($resulta['folders'], 'count')) : -1;
+            $totalb  = $resultb['connected'] ? array_sum(array_column($resultb['folders'], 'count')) : -1;
 
-            if (!$result_a['connected'] && !$result_b['connected']) {
-                $fix = 'BOTH username formats fail to authenticate. The problem is not the username format — check: (1) IMAP host is exactly right, (2) port ' . $imap_port . ' + ' . strtoupper($imap_enc) . ' is correct, (3) click Reset PW on this student then test again.';
-            } elseif ($inbox_a > 0) {
-                $fix = 'Current setting is correct — INBOX has ' . $inbox_a . ' message(s) with the current username format. If Moodle still shows empty, click Reset PW on this student to refresh the stored password.';
-                $overall_success = true;
-            } elseif ($inbox_a === 0 && $inbox_b > 0) {
-                $fix = 'FIX: Toggle "Strip domain from IMAP username" ' . ($strip_now ? 'OFF' : 'ON') . ' in Settings. Current format connects but INBOX = 0. Opposite format connects AND has ' . $inbox_b . ' message(s) in INBOX.';
-            } elseif (!$result_a['connected'] && $inbox_b > 0) {
-                $fix = 'FIX: Toggle "Strip domain from IMAP username" ' . ($strip_now ? 'OFF' : 'ON') . ' in Settings. Current format cannot connect at all. Opposite format connects and has ' . $inbox_b . ' message(s).';
-            } elseif ($result_a['connected'] && $inbox_a === 0 && $total_a > 0) {
-                $fix = 'Connected OK but INBOX is empty — messages exist in OTHER folders (total: ' . $total_a . '). cPanel webmail may display a different folder as the inbox. See folder list below.';
-            } elseif ($result_a['connected'] && $total_a === 0 && $result_b['connected'] && $total_b === 0) {
-                $fix = 'Both formats connect but both show 0 messages in ALL folders. The IMAP connection is reaching the wrong mail store entirely (e.g. a different server or virtual host). Confirm your IMAP host (' . $imap_host . ') is the same server as cPanel webmail.';
+            if (!$resulta['connected'] && !$resultb['connected']) {
+                $fix = 'BOTH username formats fail to authenticate. The problem is not the username format —' .
+                    ' check: (1) IMAP host is exactly right, (2) port ' . $imapport . ' + ' . strtoupper($imapenc) .
+                        ' is correct, (3) click Reset PW on this student then test again.';
+            } else if ($inboxa > 0) {
+                $fix = 'Current setting is correct — INBOX has ' . $inboxa .
+                    ' message(s) with the current username format. If Moodle still shows empty, click Reset PW on' .
+                    ' this student to refresh the stored password.';
+                $overallsuccess = true;
+            } else if ($inboxa === 0 && $inboxb > 0) {
+                $fix = 'FIX: Toggle "Strip domain from IMAP username" ' . ($stripnow ? 'OFF' : 'ON') .
+                    ' in Settings. Current format connects but INBOX = 0. Opposite format connects AND has ' . $inboxb
+                        . ' message(s) in INBOX.';
+            } else if (!$resulta['connected'] && $inboxb > 0) {
+                $fix = 'FIX: Toggle "Strip domain from IMAP username" ' . ($stripnow ? 'OFF' : 'ON') .
+                    ' in Settings. Current format cannot connect at all. Opposite format connects and has ' . $inboxb
+                        . ' message(s).';
+            } else if ($resulta['connected'] && $inboxa === 0 && $totala > 0) {
+                $fix = 'Connected OK but INBOX is empty — messages exist in OTHER folders (total: ' . $totala .
+                    '). cPanel webmail may display a different folder as the inbox. See folder list below.';
+            } else if ($resulta['connected'] && $totala === 0 && $resultb['connected'] && $totalb === 0) {
+                $fix = 'Both formats connect but both show 0 messages in ALL folders. The IMAP connection is' .
+                    ' reaching the wrong mail store entirely (e.g. a different server or virtual host). Confirm your' .
+                    ' IMAP host (' . $imaphost . ') is the same server as cPanel webmail.';
             } else {
                 $fix = 'Connection succeeded but no messages found. See folder list for details.';
             }
 
             echo json_encode([
-                'success'    => $overall_success,
-                'email'      => $imap_email,
-                'imap_host'  => $imap_host,
-                'imap_port'  => $imap_port,
-                'imap_flags' => $imap_flags,
-                'strip_now'  => $strip_now,
-                'label_a'    => $label_a,
-                'label_b'    => $label_b,
-                'result_a'   => $result_a,
-                'result_b'   => $result_b,
+                'success'    => $overallsuccess,
+                'email'      => $imapemail,
+                'imap_host'  => $imaphost,
+                'imap_port'  => $imapport,
+                'imap_flags' => $imapflags,
+                'strip_now'  => $stripnow,
+                'label_a'    => $labela,
+                'label_b'    => $labelb,
+                'result_a'   => $resulta,
+                'result_b'   => $resultb,
                 'fix'        => $fix,
                 'message'    => $fix,
             ]);
@@ -779,7 +825,6 @@ try {
         default:
             throw new moodle_exception('Invalid action: ' . $action);
     }
-
 } catch (Throwable $e) {
     echo json_encode(['success' => false, 'message' => $e->getMessage()]);
 }

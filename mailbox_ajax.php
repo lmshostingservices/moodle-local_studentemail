@@ -5,6 +5,14 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * AJAX handler for the Student Email mailbox page.
@@ -34,11 +42,6 @@
 
 define('AJAX_SCRIPT', true);
 
-// Diagnostic: surface hidden fatal errors in the browser/response during debugging.
-@ini_set('display_errors', 1);
-@ini_set('display_startup_errors', 1);
-@error_reporting(E_ALL);
-
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->dirroot . '/local/studentemail/classes/email_manager.php');
 require_once($CFG->dirroot . '/local/studentemail/classes/imap_client.php');
@@ -46,12 +49,19 @@ require_once($CFG->dirroot . '/local/studentemail/classes/imap_client.php');
 use local_studentemail\email_manager;
 use local_studentemail\imap_client;
 
-// ── Debug step helper ─────────────────────────────────────────────────────────
+// Debug step helper
 // Sets X-SEM-Step response header (visible in Chrome DevTools → Network →
 // Headers for the mailbox_ajax.php request) AND writes to the file log.
 // Subsequent calls overwrite the header value so the final value is always
 // the last checkpoint PHP reached before dying or sending the response.
-// ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────.
+/**
+ * Sem step.
+ *
+ * @param int $n
+ * @param string $label
+ * @param string $logfile
+ */
 function sem_step(int $n, string $label = '', string $logfile = ''): void {
     $val = $n . ($label !== '' ? ' ' . $label : '');
     if (!headers_sent()) {
@@ -77,16 +87,16 @@ sem_step(3, 'session-closed');
 $action = required_param('action', PARAM_ALPHANUMEXT);
 sem_step(4, 'action=' . $action);
 
-// ── EARLY DIAGNOSTIC LOG ─────────────────────────────────────────────────────
+// EARLY DIAGNOSTIC LOG
 // Written before ANY credential loading so we see the entry even if the
 // password decrypt or imap_client constructor crashes.
 // Path: $CFG->dataroot (Moodle data dir) — always writable by PHP, and
 // visible in cPanel File Manager under your Moodle data folder.
-// ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────.
 if ($action === 'send_message') {
-    $sem_log_early = $CFG->dataroot . '/sem_send_debug.txt';
+    $semlogearly = $CFG->dataroot . '/sem_send_debug.txt';
     file_put_contents(
-        $sem_log_early,
+        $semlogearly,
         '[' . date('Y-m-d H:i:s') . "] === NEW SEND REQUEST RECEIVED === action={$action} user={$USER->id}\n",
         FILE_APPEND | LOCK_EX
     );
@@ -129,15 +139,19 @@ if (empty($email) || empty($password)) {
     // knew the password. If the email address is known, auto-generate a new cPanel
     // password transparently so the student never sees an error.
     if (!empty($email)) {
-        $auto_result = $manager->reset_password($USER->id);
-        if ($auto_result['success']) {
-            $password = $auto_result['new_password'];
+        $autoresult = $manager->reset_password($USER->id);
+        if ($autoresult['success']) {
+            $password = $autoresult['new_password'];
         } else {
-            echo json_encode(['success' => false, 'message' => 'Email credentials unavailable and auto-reset failed: ' . ($auto_result['message'] ?? 'unknown error') . '. Please ask your administrator to click "Fix Missing Passwords" in the Student Email Manager dashboard.']);
+            echo json_encode(['success' => false, 'message' => 'Email credentials unavailable and auto-reset failed: '
+                . ($autoresult['message'] ?? 'unknown error') .
+                '. Please ask your administrator to click "Fix Missing Passwords" in the Student Email Manager' .
+                ' dashboard.']);
             exit;
         }
     } else {
-        echo json_encode(['success' => false, 'message' => 'No email account found. Please ask your administrator to create or link your account in the Student Email Manager dashboard.']);
+        echo json_encode(['success' => false, 'message' => 'No email account found. Please ask your' .
+            ' administrator to create or link your account in the Student Email Manager dashboard.']);
         exit;
     }
 }
@@ -146,7 +160,6 @@ try {
     $client = new imap_client($email, $password);
 
     switch ($action) {
-
         // -----------------------------------------------------------------------
         case 'get_folder':
             $folder = optional_param('folder', 'INBOX', PARAM_TEXT);
@@ -230,8 +243,8 @@ try {
 
             // Validate CC recipients (if provided).
             if (!empty($cc)) {
-                $cc_list = array_filter(array_map('trim', explode(',', $cc)));
-                foreach ($cc_list as $r) {
+                $cclist = array_filter(array_map('trim', explode(',', $cc)));
+                foreach ($cclist as $r) {
                     if (!validate_email($r)) {
                         echo json_encode(['success' => false, 'message' => 'Invalid CC address: ' . s($r)]);
                         exit;
@@ -245,10 +258,10 @@ try {
                 $files = $_FILES['attachments'];
                 $count = is_array($files['name']) ? count($files['name']) : 1;
                 for ($fi = 0; $fi < $count; $fi++) {
-                    $fname  = is_array($files['name'])     ? $files['name'][$fi]     : $files['name'];
+                    $fname  = is_array($files['name']) ? $files['name'][$fi] : $files['name'];
                     $ftmp   = is_array($files['tmp_name']) ? $files['tmp_name'][$fi] : $files['tmp_name'];
-                    $ferr   = is_array($files['error'])    ? $files['error'][$fi]    : $files['error'];
-                    $fmime  = is_array($files['type'])     ? $files['type'][$fi]     : $files['type'];
+                    $ferr   = is_array($files['error']) ? $files['error'][$fi] : $files['error'];
+                    $fmime  = is_array($files['type']) ? $files['type'][$fi] : $files['type'];
                     if ($ferr === UPLOAD_ERR_OK && is_uploaded_file($ftmp)) {
                         $fname = preg_replace('/[^a-zA-Z0-9._\- ]/', '_', $fname);
                         $attachments[] = [
@@ -260,7 +273,7 @@ try {
                 }
             }
 
-            $from_name = fullname($USER);
+            $fromname = fullname($USER);
 
             // ----------------------------------------------------------------
             // FILE-BASED DEBUG LOG — written to $CFG->dataroot/sem_send_debug.txt.
@@ -268,22 +281,30 @@ try {
             // the PHP process is SIGKILL'd by PHP-FPM request_terminate_timeout.
             // Admin can read it via action=get_debug_log (admin-only) or cPanel
             // File Manager at that path.
-            // ----------------------------------------------------------------
-            $sem_log = $CFG->dataroot . '/sem_send_debug.txt';
-            $sem_ts  = date('Y-m-d H:i:s');
-            file_put_contents($sem_log, "[$sem_ts] send_message case entered — to={$to} host=" . get_config('local_studentemail', 'smtp_host') . ':' . get_config('local_studentemail', 'smtp_port') . "\n", FILE_APPEND | LOCK_EX);
-            sem_step(10, 'send-case-entered', $sem_log);
+            // ----------------------------------------------------------------.
+            $semlog = $CFG->dataroot . '/sem_send_debug.txt';
+            $semts  = date('Y-m-d H:i:s');
+            file_put_contents(
+                $semlog,
+                "[$semts] send_message case entered — to={$to} host=" . get_config('local_studentemail', 'smtp_host') . ':'
+                    . get_config('local_studentemail', 'smtp_port') . "\n",
+                FILE_APPEND | LOCK_EX
+            );
+            sem_step(10, 'send-case-entered', $semlog);
 
             // Shutdown handler: fires on max_execution_time fatal.
             // CRITICAL: must call flush() after echo or PHP-FPM drops bytes on kill.
-            register_shutdown_function(function () use ($sem_log) {
+            register_shutdown_function(function () use ($semlog) {
                 $err = error_get_last();
                 $ts  = date('Y-m-d H:i:s');
                 if ($err && in_array($err['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true)) {
-                    file_put_contents($sem_log, "[$ts] FATAL shutdown: type={$err['type']} msg={$err['message']} file={$err['file']}:{$err['line']}\n", FILE_APPEND | LOCK_EX);
+                    file_put_contents($semlog, "[$ts] FATAL shutdown: type={$err['type']} msg={$err['message']}" .
+                        " file={$err['file']}:{$err['line']}\n", FILE_APPEND | LOCK_EX);
                     // Drain every output buffer layer so our JSON is not buried in
                     // Moodle HTML, then explicitly flush the FastCGI output stream.
-                    while (ob_get_level() > 0) { ob_end_clean(); }
+                    while (ob_get_level() > 0) {
+                        ob_end_clean();
+                    }
                     // Surface the fatal in response headers — visible in Chrome DevTools
                     // Network → Headers even when the body is empty or garbled.
                     if (!headers_sent()) {
@@ -299,10 +320,17 @@ try {
                     ]);
                     echo $json;
                     // Force bytes out of PHP-FPM's FastCGI buffer before process dies.
-                    if (function_exists('fastcgi_finish_request')) { fastcgi_finish_request(); }
-                    else { flush(); }
+                    if (function_exists('fastcgi_finish_request')) {
+                        fastcgi_finish_request();
+                    } else {
+                        flush();
+                    }
                 } else {
-                    file_put_contents($sem_log, "[$ts] shutdown (no fatal) last_err=" . json_encode($err) . "\n", FILE_APPEND | LOCK_EX);
+                    file_put_contents(
+                        $semlog,
+                        "[$ts] shutdown (no fatal) last_err=" . json_encode($err) . "\n",
+                        FILE_APPEND | LOCK_EX
+                    );
                 }
             });
 
@@ -310,23 +338,29 @@ try {
             // exception before this fires under normal SMTP conditions.
             set_time_limit(90);
 
-            sem_step(11, 'calling-send_message', $sem_log);
+            sem_step(11, 'calling-send_message', $semlog);
             // Helper: convert any string to clean UTF-8 so json_encode never
             // returns false (SMTP conversations often contain Latin-1 or binary bytes).
-            $sem_utf8 = function ($s) {
-                if (!is_string($s)) { return (string)$s; }
+            $semutf8 = function ($s) {
+                if (!is_string($s)) {
+                    return (string)$s;
+                }
                 // Remove ASCII control chars in RAW BYTE mode (no /u flag) so
                 // non-UTF-8 input never causes preg_replace to return null.
                 $clean = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $s);
-                if ($clean === null) { $clean = $s; }
+                if ($clean === null) {
+                    $clean = $s;
+                }
                 // Replace any invalid UTF-8 sequences with the Unicode replacement char.
                 return mb_scrub($clean, 'UTF-8');
             };
             // Fallback encoder: if json_encode still returns false, return a safe
             // plain-English payload so the browser always gets valid JSON.
-            $sem_json = function (array $data) use ($sem_utf8) {
-                array_walk_recursive($data, function (&$v) use ($sem_utf8) {
-                    if (is_string($v)) { $v = $sem_utf8($v); }
+            $semjson = function (array $data) use ($semutf8) {
+                array_walk_recursive($data, function (&$v) use ($semutf8) {
+                    if (is_string($v)) {
+                        $v = $semutf8($v);
+                    }
                 });
                 $out = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR);
                 if ($out === false) {
@@ -340,10 +374,10 @@ try {
             };
 
             try {
-                $client->send_message($email, $from_name, $to, $subject, $body, $cc, $attachments);
+                $client->send_message($email, $fromname, $to, $subject, $body, $cc, $attachments);
                 sem_step(12, 'send-succeeded');
 
-                // ---- File the sent copy in the mailbox's IMAP Sent folder ----
+                // File the sent copy in the mailbox's IMAP Sent folder
                 // The message is already delivered at this point, so nothing
                 // below may turn a successful send into a failure: every error
                 // is caught and reported alongside success = true. Every IMAP
@@ -375,7 +409,7 @@ try {
                 }
                 $client->close();
 
-                echo $sem_json([
+                echo $semjson([
                     'success'     => true,
                     'message'     => get_string('messagesent', 'local_studentemail'),
                     'sent_filed'  => $sentfiled,
@@ -383,14 +417,17 @@ try {
                     'append_log'  => $appendlog,
                     'smtp_log'    => $client->get_smtp_debug_log(),
                 ]);
-                if (function_exists('fastcgi_finish_request')) { fastcgi_finish_request(); }
-                else { flush(); }
+                if (function_exists('fastcgi_finish_request')) {
+                    fastcgi_finish_request();
+                } else {
+                    flush();
+                }
             } catch (\Throwable $e) {
                 // PHPMailer\PHPMailer\Exception for SMTP failures;
                 // moodle_exception stores extra detail in ->a.
                 $detail = (isset($e->a) && $e->a !== '') ? $e->a : $e->getMessage();
                 sem_step(12, 'send-exception');
-                echo $sem_json([
+                echo $semjson([
                     'success'  => false,
                     'message'  => 'Failed to send: ' . $detail,
                     'smtp_log' => $client->get_smtp_debug_log(),
@@ -401,8 +438,11 @@ try {
                         'line'    => $e->getLine(),
                     ],
                 ]);
-                if (function_exists('fastcgi_finish_request')) { fastcgi_finish_request(); }
-                else { flush(); }
+                if (function_exists('fastcgi_finish_request')) {
+                    fastcgi_finish_request();
+                } else {
+                    flush();
+                }
             }
             break;
 
@@ -443,7 +483,7 @@ try {
 
         // -----------------------------------------------------------------------
         // Phase 2 actions
-        // -----------------------------------------------------------------------
+        // -----------------------------------------------------------------------.
 
         case 'get_attachment':
             $msgno   = required_param('msgno', PARAM_INT);
@@ -473,11 +513,11 @@ try {
         // -----------------------------------------------------------------------
         case 'move_message':
             $msgno       = required_param('msgno', PARAM_INT);
-            $from_folder = required_param('from_folder', PARAM_TEXT);
-            $to_folder   = required_param('to_folder', PARAM_TEXT);
-            $client->move_message($msgno, $from_folder, $to_folder);
+            $fromfolder = required_param('from_folder', PARAM_TEXT);
+            $tofolder   = required_param('to_folder', PARAM_TEXT);
+            $client->move_message($msgno, $fromfolder, $tofolder);
             $client->close();
-            echo json_encode(['success' => true, 'message' => 'Moved to ' . s($to_folder) . '.']);
+            echo json_encode(['success' => true, 'message' => 'Moved to ' . s($tofolder) . '.']);
             break;
 
         // -----------------------------------------------------------------------
@@ -496,12 +536,12 @@ try {
             // Admin-only: returns the contents of /tmp/sem_send_debug.txt so
             // the last send attempt can be diagnosed without SSH access.
             require_capability('local/studentemail:manage', context_system::instance());
-            $sem_log = sys_get_temp_dir() . '/sem_send_debug.txt';
-            if (file_exists($sem_log)) {
-                $log = file_get_contents($sem_log);
-                echo json_encode(['success' => true, 'log' => $log, 'path' => $sem_log]);
+            $semlog = sys_get_temp_dir() . '/sem_send_debug.txt';
+            if (file_exists($semlog)) {
+                $log = file_get_contents($semlog);
+                echo json_encode(['success' => true, 'log' => $log, 'path' => $semlog]);
             } else {
-                echo json_encode(['success' => true, 'log' => '(no log file yet — send an email first)', 'path' => $sem_log]);
+                echo json_encode(['success' => true, 'log' => '(no log file yet — send an email first)', 'path' => $semlog]);
             }
             break;
 
@@ -509,7 +549,6 @@ try {
         default:
             echo json_encode(['success' => false, 'message' => 'Unknown action.']);
     }
-
 } catch (\Throwable $e) {
     echo json_encode(['success' => false, 'message' => $e->getMessage()]);
 }

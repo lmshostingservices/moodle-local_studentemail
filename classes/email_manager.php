@@ -5,6 +5,14 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Business logic for managing student email accounts.
@@ -16,8 +24,6 @@
 
 namespace local_studentemail;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Central manager for student email provisioning.
  *
@@ -26,31 +32,42 @@ defined('MOODLE_INTERNAL') || die();
  */
 class email_manager {
     /** @var array|null Mailboxes on the server, keyed by local part; null until fetched */
-    private ?array $server_mailboxes = null;
+    private ?array $servermailboxes = null;
 
     // Email format constants.
+    /** @var string Format autonumber. */
     const FORMAT_AUTONUMBER = 'autonumber';
+    /** @var string Format username. */
     const FORMAT_USERNAME   = 'username';
+    /** @var string Format idnumber. */
     const FORMAT_IDNUMBER   = 'idnumber';
+    /** @var string Format firstlast. */
     const FORMAT_FIRSTLAST  = 'firstlast';
 
     // Status constants.
+    /** @var string Status active. */
     const STATUS_ACTIVE    = 'active';
+    /** @var string Status suspended. */
     const STATUS_SUSPENDED = 'suspended';
+    /** @var string Status archived. */
     const STATUS_ARCHIVED  = 'archived';
+    /** @var string Status pending. */
     const STATUS_PENDING   = 'pending';
+    /** @var string Status error. */
     const STATUS_ERROR     = 'error';
 
     /** @var cpanel_api */
     private $api;
 
+    /**
+     * Construct.
+     */
     public function __construct() {
         $this->api = new cpanel_api();
     }
 
-    // =========================================================================
     // Account CRUD
-    // =========================================================================
+    // =========================================================================.
 
     /**
      * Provision a new email account for a Moodle user.
@@ -103,19 +120,19 @@ class email_manager {
 
         // Generate password.
         $password = $this->generate_password();
-        $quota_mb = (int)(get_config('local_studentemail', 'email_quota_mb') ?: 1024);
+        $quotamb = (int)(get_config('local_studentemail', 'email_quota_mb') ?: 1024);
 
         // Call cPanel API.
-        $result = $this->api->create_account($localpart, $password, $quota_mb);
+        $result = $this->api->create_account($localpart, $password, $quotamb);
         if (!$result['success']) {
             // Save error record so admin can see it on the dashboard.
-            $this->save_account_record($user->id, $email, '', null, self::STATUS_ERROR, $quota_mb, $result['message']);
+            $this->save_account_record($user->id, $email, '', null, self::STATUS_ERROR, $quotamb, $result['message']);
             return $result;
         }
 
         // Save to DB.
         $studentnumber = $this->get_format() === self::FORMAT_AUTONUMBER ? $this->peek_current_number() : null;
-        $this->save_account_record($user->id, $email, $password, $studentnumber, self::STATUS_ACTIVE, $quota_mb, '');
+        $this->save_account_record($user->id, $email, $password, $studentnumber, self::STATUS_ACTIVE, $quotamb, '');
 
         return [
             'success'  => true,
@@ -145,27 +162,27 @@ class email_manager {
             return ['success' => false, 'message' => 'Student has no personal email address in Moodle to send credentials to.'];
         }
 
-        $site_name   = $SITE->fullname ?? 'Your College';
-        $login_url   = $CFG->wwwroot . '/login/index.php';
-        $subject     = get_string('welcome_email_subject', 'local_studentemail', $site_name);
+        $sitename   = $SITE->fullname ?? 'Your College';
+        $loginurl   = $CFG->wwwroot . '/login/index.php';
+        $subject     = get_string('welcome_email_subject', 'local_studentemail', $sitename);
 
-        $body_plain = get_string(
+        $bodyplain = get_string(
             'welcome_email_body',
             'local_studentemail',
             (object)[
                 'firstname' => $user->firstname,
-                'site'      => $site_name,
+                'site'      => $sitename,
                 'email'     => $email,
                 'password'  => $password,
-                'loginurl'  => $login_url,
+                'loginurl'  => $loginurl,
             ]
         );
 
-        $body_html = nl2br(htmlspecialchars($body_plain, ENT_QUOTES, 'UTF-8'));
+        $bodyhtml = nl2br(htmlspecialchars($bodyplain, ENT_QUOTES, 'UTF-8'));
 
         // Use Moodle's email_to_user so it respects site SMTP settings and logs.
         $from        = \core_user::get_noreply_user();
-        $result      = email_to_user($user, $from, $subject, $body_plain, $body_html);
+        $result      = email_to_user($user, $from, $subject, $bodyplain, $bodyhtml);
 
         if ($result) {
             return ['success' => true, 'message' => 'Welcome email sent to ' . $user->email];
@@ -195,7 +212,8 @@ class email_manager {
 
         $password = $this->decrypt_password($account->emailpassword);
         if (empty($password)) {
-            return ['success' => false, 'message' => 'Could not decrypt stored password. Try resetting the password first (Reset PW), then resend.'];
+            return ['success' => false, 'message' => 'Could not decrypt stored password. Try resetting the' .
+                ' password first (Reset PW), then resend.'];
         }
 
         return $this->send_welcome_email($user, $account->email, $password);
@@ -203,6 +221,9 @@ class email_manager {
 
     /**
      * Suspend a student's email (blocks webmail login, sets quota to 1 MB).
+     *
+     * @param int $userid
+     * @return array
      */
     public function suspend_email(int $userid): array {
         global $DB;
@@ -230,6 +251,9 @@ class email_manager {
 
     /**
      * Restore a suspended email account.
+     *
+     * @param int $userid
+     * @return array
      */
     public function restore_email(int $userid): array {
         global $DB;
@@ -240,8 +264,8 @@ class email_manager {
         }
 
         $localpart = $this->email_to_localpart($account->email);
-        $quota_mb  = (int)(get_config('local_studentemail', 'email_quota_mb') ?: 1024);
-        $this->api->set_quota($localpart, $quota_mb);
+        $quotamb  = (int)(get_config('local_studentemail', 'email_quota_mb') ?: 1024);
+        $this->api->set_quota($localpart, $quotamb);
 
         $DB->update_record(
             'local_studentemail_accounts',
@@ -258,6 +282,9 @@ class email_manager {
     /**
      * Archive an email account (change to random password so student can't log in,
      * but mailbox is preserved for admin access).
+     *
+     * @param int $userid
+     * @return array
      */
     public function archive_email(int $userid): array {
         global $DB;
@@ -268,8 +295,8 @@ class email_manager {
         }
 
         $localpart   = $this->email_to_localpart($account->email);
-        $random_pass = $this->generate_password() . $this->generate_password(); // Long unguessable.
-        $this->api->change_password($localpart, $random_pass);
+        $randompass = $this->generate_password() . $this->generate_password(); // Long unguessable.
+        $this->api->change_password($localpart, $randompass);
 
         $DB->update_record(
             'local_studentemail_accounts',
@@ -285,6 +312,9 @@ class email_manager {
 
     /**
      * Reset password for an email account and return the new password.
+     *
+     * @param int $userid
+     * @return array
      */
     public function reset_password(int $userid): array {
         global $DB;
@@ -295,8 +325,8 @@ class email_manager {
         }
 
         $localpart    = $this->email_to_localpart($account->email);
-        $new_password = $this->generate_password();
-        $result       = $this->api->change_password($localpart, $new_password);
+        $newpassword = $this->generate_password();
+        $result       = $this->api->change_password($localpart, $newpassword);
 
         if (!$result['success']) {
             return $result;
@@ -306,7 +336,7 @@ class email_manager {
             'local_studentemail_accounts',
             (object)[
                 'id'            => $account->id,
-                'emailpassword' => $this->encrypt_password($new_password),
+                'emailpassword' => $this->encrypt_password($newpassword),
                 'notes'         => '', // Clear any stale "Pwd externally managed" badge.
                 'timemodified'  => time(),
             ]
@@ -315,14 +345,13 @@ class email_manager {
         return [
             'success'      => true,
             'message'      => get_string('success_password_reset', 'local_studentemail'),
-            'new_password' => $new_password,
+            'new_password' => $newpassword,
             'email'        => $account->email,
         ];
     }
 
-    // =========================================================================
     // Bulk operations
-    // =========================================================================
+    // =========================================================================.
 
     /**
      * Create email accounts for all Moodle users who don't have one.
@@ -382,15 +411,15 @@ class email_manager {
         }
 
         // Fetch all cPanel accounts for the configured domain.
-        $cpanel_result = $this->api->list_accounts();
-        if (!$cpanel_result['success']) {
+        $cpanelresult = $this->api->list_accounts();
+        if (!$cpanelresult['success']) {
             return [
                 'success' => false,
-                'message' => 'Could not fetch cPanel accounts: ' . $cpanel_result['message'],
+                'message' => 'Could not fetch cPanel accounts: ' . $cpanelresult['message'],
             ];
         }
 
-        $accounts = $cpanel_result['accounts'];
+        $accounts = $cpanelresult['accounts'];
         if (empty($accounts)) {
             return [
                 'success' => true, 'imported' => 0, 'no_match' => 0,
@@ -400,12 +429,12 @@ class email_manager {
 
         // Build lookup map: lowercase localpart => full email address.
         // cPanel UAPI field names vary by version:
-        //   Older cPanel: 'login' = localpart only (e.g. "aiop241102")
-        //   cPanel v136+: 'login' = full email (e.g. "aiop241102@aiopms.com.au")
-        //   Some versions: 'user' = localpart, 'domain' separate
+        // Older cPanel: 'login' = localpart only (e.g. "aiop241102")
+        // cPanel v136+: 'login' = full email (e.g. "aiop241102@aiopms.com.au")
+        // Some versions: 'user' = localpart, 'domain' separate
         // We normalise all cases to extract just the localpart.
         $domain     = strtolower(trim(get_config('local_studentemail', 'email_domain')));
-        $cpanel_map = [];
+        $cpanelmap = [];
         foreach ($accounts as $acct) {
             $acct = (array)$acct;
 
@@ -433,11 +462,11 @@ class email_manager {
             }
 
             if (!empty($localpart)) {
-                $cpanel_map[$localpart] = $localpart . '@' . $domain;
+                $cpanelmap[$localpart] = $localpart . '@' . $domain;
             }
         }
 
-        if (empty($cpanel_map)) {
+        if (empty($cpanelmap)) {
             return [
                 'success' => false,
                 'message' => 'Could not parse cPanel account list — no localparts found. '
@@ -454,18 +483,18 @@ class email_manager {
         );
 
         $imported   = 0;
-        $no_match   = 0;
+        $nomatch   = 0;
         $skipped    = 0;
         $errors     = [];
-        $quota_mb   = (int)(get_config('local_studentemail', 'email_quota_mb') ?: 1024);
+        $quotamb   = (int)(get_config('local_studentemail', 'email_quota_mb') ?: 1024);
 
         // SQL pre-flight: build a set of emails already linked to OTHER users
         // so we never try to insert a duplicate and violate the email_idx UNIQUE constraint.
-        $already_linked_emails = [];
-        $linked_rows = $DB->get_records('local_studentemail_accounts', null, '', 'userid, email');
-        foreach ($linked_rows as $row) {
+        $alreadylinkedemails = [];
+        $linkedrowsvar = $DB->get_records('local_studentemail_accounts', null, '', 'userid, email');
+        foreach ($linkedrowsvar as $row) {
             if (!empty($row->email)) {
-                $already_linked_emails[strtolower($row->email)] = (int)$row->userid;
+                $alreadylinkedemails[strtolower($row->email)] = (int)$row->userid;
             }
         }
 
@@ -474,13 +503,13 @@ class email_manager {
             $candidates = [];
 
             // 1. Moodle username — if it looks like an email address (contains @),
-            //    use only the localpart (before @) as the first candidate so we don't
-            //    accidentally concatenate the domain chars into a nonsense string.
+            // use only the localpart (before @) as the first candidate so we don't
+            // accidentally concatenate the domain chars into a nonsense string.
             if (!empty($user->username)) {
                 if (strpos($user->username, '@') !== false) {
-                    $localpart_only = strtolower(strtok($user->username, '@'));
-                    if ($localpart_only !== '') {
-                        $candidates[] = $localpart_only;
+                    $localpartonlyvar = strtolower(strtok($user->username, '@'));
+                    if ($localpartonlyvar !== '') {
+                        $candidates[] = $localpartonlyvar;
                     }
                 }
                 // Also add the sanitised full username as a fallback (covers
@@ -497,7 +526,7 @@ class email_manager {
             }
 
             // 3. Configured email format (non-autonumber formats only —
-            //    autonumber is sequential and won't match existing accounts reliably).
+            // autonumber is sequential and won't match existing accounts reliably).
             $fmt = $this->get_format();
             if ($fmt !== self::FORMAT_AUTONUMBER) {
                 $formatted = '';
@@ -525,77 +554,79 @@ class email_manager {
             // Remove duplicates while preserving order.
             $candidates = array_unique(array_filter($candidates));
 
-            $matched_email = null;
+            $matchedemail = null;
             foreach ($candidates as $candidate) {
-                if (isset($cpanel_map[$candidate])) {
-                    $matched_email = $cpanel_map[$candidate];
+                if (isset($cpanelmap[$candidate])) {
+                    $matchedemail = $cpanelmap[$candidate];
                     break;
                 }
             }
 
-            if ($matched_email) {
+            if ($matchedemail) {
                 // SQL collision guard: if this email is already linked to a DIFFERENT user,
                 // skip rather than trigger the email_idx UNIQUE constraint violation.
-                $email_lc = strtolower($matched_email);
-                if (isset($already_linked_emails[$email_lc])
-                        && $already_linked_emails[$email_lc] !== (int)$user->id) {
+                $emaillc = strtolower($matchedemail);
+                if (
+                    isset($alreadylinkedemails[$emaillc])
+                        && $alreadylinkedemails[$emaillc] !== (int)$user->id
+                ) {
                     $errors[] = "Skipped user {$user->username} (id={$user->id}): "
-                              . "email {$matched_email} already linked to userid "
-                              . $already_linked_emails[$email_lc];
+                              . "email {$matchedemail} already linked to userid "
+                              . $alreadylinkedemails[$emaillc];
                     $skipped++;
                     continue;
                 }
 
                 // Generate a fresh password and set it on cPanel now so the plugin
                 // owns the credential from this point forward.
-                $new_password = $this->generate_password();
-                $localpart    = $this->email_to_localpart($matched_email);
-                $pw_result    = $this->api->change_password($localpart, $new_password);
+                $newpassword = $this->generate_password();
+                $localpart    = $this->email_to_localpart($matchedemail);
+                $pwresult    = $this->api->change_password($localpart, $newpassword);
 
-                $stored_pw = '';
+                $storedpw = '';
                 $notes     = '';
-                if ($pw_result['success']) {
-                    $stored_pw = $new_password;
+                if ($pwresult['success']) {
+                    $storedpw = $newpassword;
                     $notes     = '';
                 } else {
                     // The cPanel reset failed — save the row but flag it so an admin can see.
-                    $notes = 'Imported — auto password reset failed: ' . $pw_result['message'] . '. Use Reset PW.';
+                    $notes = 'Imported — auto password reset failed: ' . $pwresult['message'] . '. Use Reset PW.';
                 }
 
                 try {
                     $this->save_account_record(
                         $user->id,
-                        $matched_email,
-                        $stored_pw,
+                        $matchedemail,
+                        $storedpw,
                         null,
                         self::STATUS_ACTIVE,
-                        $quota_mb,
+                        $quotamb,
                         $notes
                     );
                     // Mark email as taken in our in-memory map so later iterations
                     // in this same loop also see it as already linked.
-                    $already_linked_emails[$email_lc] = (int)$user->id;
+                    $alreadylinkedemails[$emaillc] = (int)$user->id;
                 } catch (\dml_exception $e) {
                     $errors[] = "DB error for user {$user->username} (id={$user->id}) "
-                              . "email {$matched_email}: " . $e->getMessage();
+                              . "email {$matchedemail}: " . $e->getMessage();
                     $skipped++;
                     continue;
                 }
 
                 // Send welcome email with new credentials if reset succeeded.
-                if ($pw_result['success'] && get_config('local_studentemail', 'welcome_email_enabled')) {
-                    $this->send_welcome_email($user, $matched_email, $new_password);
+                if ($pwresult['success'] && get_config('local_studentemail', 'welcome_email_enabled')) {
+                    $this->send_welcome_email($user, $matchedemail, $newpassword);
                 }
 
                 $imported++;
             } else {
-                $no_match++;
+                $nomatch++;
             }
         }
 
         $msg = "Linked {$imported} existing cPanel accounts to Moodle users.";
-        if ($no_match > 0) {
-            $msg .= " {$no_match} had no matching cPanel account.";
+        if ($nomatch > 0) {
+            $msg .= " {$nomatch} had no matching cPanel account.";
         }
         if ($skipped > 0) {
             $msg .= " {$skipped} skipped (duplicate email — see Diagnose Import for details).";
@@ -604,7 +635,7 @@ class email_manager {
         return [
             'success'  => true,
             'imported' => $imported,
-            'no_match' => $no_match,
+            'no_match' => $nomatch,
             'skipped'  => $skipped,
             'errors'   => $errors,
             'message'  => $msg,
@@ -652,34 +683,39 @@ class email_manager {
             ];
         }
 
-        $quota_mb = (int)(get_config('local_studentemail', 'email_quota_mb') ?: 1024);
+        $quotamb = (int)(get_config('local_studentemail', 'email_quota_mb') ?: 1024);
 
         // Generate a fresh password and set it on cPanel so the plugin owns
         // the credential immediately — no "externally managed" limbo.
-        $new_password = $this->generate_password();
+        $newpassword = $this->generate_password();
         $localpart    = $this->email_to_localpart($email);
-        $pw_result    = $this->api->change_password($localpart, $new_password);
+        $pwresult    = $this->api->change_password($localpart, $newpassword);
 
-        $stored_pw = '';
+        $storedpw = '';
         $notes     = '';
-        if ($pw_result['success']) {
-            $stored_pw = $new_password;
+        if ($pwresult['success']) {
+            $storedpw = $newpassword;
         } else {
-            $notes = 'Manually linked — auto password reset failed: ' . $pw_result['message'] . '. Use Reset PW.';
+            $notes = 'Manually linked — auto password reset failed: ' . $pwresult['message'] . '. Use Reset PW.';
         }
 
         $this->save_account_record(
-            $userid, $email, $stored_pw, null,
-            self::STATUS_ACTIVE, $quota_mb, $notes
+            $userid,
+            $email,
+            $storedpw,
+            null,
+            self::STATUS_ACTIVE,
+            $quotamb,
+            $notes
         );
 
         // Send welcome email if reset succeeded and setting is on.
         $user = $DB->get_record('user', ['id' => $userid]);
-        if ($pw_result['success'] && $user && get_config('local_studentemail', 'welcome_email_enabled')) {
-            $this->send_welcome_email($user, $email, $new_password);
+        if ($pwresult['success'] && $user && get_config('local_studentemail', 'welcome_email_enabled')) {
+            $this->send_welcome_email($user, $email, $newpassword);
         }
 
-        $msg = $pw_result['success']
+        $msg = $pwresult['success']
             ? "Linked to existing account: {$email}. New password set and credentials emailed to student."
             : "Linked to existing account: {$email}. Password reset failed — use Reset PW manually.";
 
@@ -745,9 +781,8 @@ class email_manager {
         return ['success' => true, 'suspended' => $suspended, 'message' => "Suspended {$suspended} accounts."];
     }
 
-    // =========================================================================
     // Data Quality Reports
-    // =========================================================================
+    // =========================================================================.
 
     /**
      * Run data quality checks across Moodle users and SEM records.
@@ -758,7 +793,7 @@ class email_manager {
         global $DB;
 
         // 1. Duplicate Moodle accounts — same firstname + lastname, different user IDs.
-        $dupe_rows = $DB->get_records_sql(
+        $duperows = $DB->get_records_sql(
             "SELECT u1.id            AS userid1,
                     u1.firstname     AS firstname,
                     u1.lastname      AS lastname,
@@ -786,7 +821,7 @@ class email_manager {
         );
 
         $duplicates = [];
-        foreach ($dupe_rows as $r) {
+        foreach ($duperows as $r) {
             $duplicates[] = [
                 'name'         => trim($r->firstname . ' ' . $r->lastname),
                 'userid1'      => (int)$r->userid1,
@@ -805,7 +840,7 @@ class email_manager {
         }
 
         // 2. Multiple SEM records per Moodle user.
-        $multi_rows = $DB->get_records_sql(
+        $multirows = $DB->get_records_sql(
             "SELECT u.id AS userid, u.firstname, u.lastname, u.username,
                     COUNT(sea.id) AS record_count,
                     GROUP_CONCAT(sea.email ORDER BY sea.id SEPARATOR ' | ') AS sem_emails,
@@ -819,7 +854,7 @@ class email_manager {
         );
 
         $multi = [];
-        foreach ($multi_rows as $r) {
+        foreach ($multirows as $r) {
             $multi[] = [
                 'userid'     => (int)$r->userid,
                 'name'       => trim($r->firstname . ' ' . $r->lastname),
@@ -831,7 +866,7 @@ class email_manager {
         }
 
         // 3. Orphaned SEM records — plugin row exists but Moodle user deleted.
-        $orphan_rows = $DB->get_records_sql(
+        $orphanrows = $DB->get_records_sql(
             "SELECT sea.id, sea.userid, sea.email AS sem_email, sea.status
              FROM   {local_studentemail_accounts} sea
              LEFT JOIN {user} u ON u.id = sea.userid
@@ -839,7 +874,7 @@ class email_manager {
         );
 
         $orphans = [];
-        foreach ($orphan_rows as $r) {
+        foreach ($orphanrows as $r) {
             $orphans[] = [
                 'record_id' => (int)$r->id,
                 'userid'    => (int)$r->userid,
@@ -849,7 +884,7 @@ class email_manager {
         }
 
         // 4. Moodle-suspended users with an active cPanel account.
-        $mismatch_rows = $DB->get_records_sql(
+        $mismatchrows = $DB->get_records_sql(
             "SELECT u.id AS userid, u.firstname, u.lastname, u.username, sea.email AS sem_email
              FROM   {user} u
              JOIN   {local_studentemail_accounts} sea ON sea.userid = u.id
@@ -858,7 +893,7 @@ class email_manager {
         );
 
         $mismatches = [];
-        foreach ($mismatch_rows as $r) {
+        foreach ($mismatchrows as $r) {
             $mismatches[] = [
                 'userid'    => (int)$r->userid,
                 'name'      => trim($r->firstname . ' ' . $r->lastname),
@@ -868,9 +903,9 @@ class email_manager {
         }
 
         // 5. Students whose Moodle profile address is on the college domain but
-        //    is not the mailbox the plugin has linked. Moodle mails one mailbox
-        //    while the mailbox client signs in to the other, so the student
-        //    never sees their own mail.
+        // is not the mailbox the plugin has linked. Moodle mails one mailbox
+        // while the mailbox client signs in to the other, so the student
+        // never sees their own mail.
         $splits = [];
         $domain = strtolower(trim((string)get_config('local_studentemail', 'email_domain')));
         if ($domain !== '') {
@@ -888,8 +923,8 @@ class email_manager {
                             AND sea.email <> ''
                             AND " . $DB->sql_like('u.email', ':domain', false) . "
                             AND LOWER(u.email) <> LOWER(sea.email)";
-            $split_rows = $DB->get_records_sql($splitsql, ['domain' => '%@' . $domain]);
-            foreach ($split_rows as $r) {
+            $splitrows = $DB->get_records_sql($splitsql, ['domain' => '%@' . $domain]);
+            foreach ($splitrows as $r) {
                 $splits[] = [
                     'userid'       => (int)$r->userid,
                     'name'         => trim($r->firstname . ' ' . $r->lastname),
@@ -910,9 +945,8 @@ class email_manager {
         ];
     }
 
-    // =========================================================================
     // Stats / Dashboard
-    // =========================================================================
+    // =========================================================================.
 
     /**
      * Get dashboard statistics.
@@ -920,7 +954,7 @@ class email_manager {
     public function get_stats(): array {
         global $DB;
 
-        $total_students = $DB->count_records_sql(
+        $totalstudents = $DB->count_records_sql(
             "SELECT COUNT(*) FROM {user} WHERE deleted = 0 AND id > 1"
         );
 
@@ -932,20 +966,28 @@ class email_manager {
         $suspended = 0;
         $archived  = 0;
         $error     = 0;
-        $total_provisioned = 0;
+        $totalprovisioned = 0;
 
         foreach ($counts as $row) {
-            $total_provisioned += (int)$row->cnt;
-            if ($row->status === self::STATUS_ACTIVE)    { $active    = (int)$row->cnt; }
-            if ($row->status === self::STATUS_SUSPENDED) { $suspended = (int)$row->cnt; }
-            if ($row->status === self::STATUS_ARCHIVED)  { $archived  = (int)$row->cnt; }
-            if ($row->status === self::STATUS_ERROR)     { $error     = (int)$row->cnt; }
+            $totalprovisioned += (int)$row->cnt;
+            if ($row->status === self::STATUS_ACTIVE) {
+                $active    = (int)$row->cnt;
+            }
+            if ($row->status === self::STATUS_SUSPENDED) {
+                $suspended = (int)$row->cnt;
+            }
+            if ($row->status === self::STATUS_ARCHIVED) {
+                $archived  = (int)$row->cnt;
+            }
+            if ($row->status === self::STATUS_ERROR) {
+                $error     = (int)$row->cnt;
+            }
         }
 
-        $missing = max(0, $total_students - $total_provisioned);
+        $missing = max(0, $totalstudents - $totalprovisioned);
 
         return [
-            'total'     => $total_students,
+            'total'     => $totalstudents,
             'active'    => $active,
             'missing'   => $missing,
             'suspended' => $suspended,
@@ -983,22 +1025,26 @@ class email_manager {
         // Status filter.
         if ($filter === 'missing') {
             $where[] = 'sea.id IS NULL';
-        } else if ($filter !== 'all' && in_array($filter, [self::STATUS_ACTIVE, self::STATUS_SUSPENDED, self::STATUS_ARCHIVED, self::STATUS_ERROR])) {
+        } else if (
+            $filter !== 'all' && in_array($filter, [self::STATUS_ACTIVE, self::STATUS_SUSPENDED, self::STATUS_ARCHIVED,
+            self::STATUS_ERROR])
+        ) {
             $where[] = 'sea.status = ?';
             $params[] = $filter;
         }
 
-        $sql_where = implode(' AND ', $where);
+        $sqlwhere = implode(' AND ', $where);
 
         $sql = "SELECT u.id, u.firstname, u.lastname, u.username, u.idnumber, u.email AS moodle_email,
                        u.suspended AS moodle_suspended,
                        sea.id AS account_id, sea.email AS provisioned_email, sea.status, sea.timecreated AS email_created, sea.notes
                 FROM {user} u
                 LEFT JOIN {local_studentemail_accounts} sea ON sea.userid = u.id
-                WHERE {$sql_where}
+                WHERE {$sqlwhere}
                 ORDER BY u.lastname ASC, u.firstname ASC";
 
-        $total   = $DB->count_records_sql("SELECT COUNT(*) FROM {user} u LEFT JOIN {local_studentemail_accounts} sea ON sea.userid = u.id WHERE {$sql_where}", $params);
+        $total   = $DB->count_records_sql("SELECT COUNT(*) FROM {user} u LEFT JOIN" .
+            " {local_studentemail_accounts} sea ON sea.userid = u.id WHERE {$sqlwhere}", $params);
         $records = $DB->get_records_sql($sql, $params, $page * $perpage, $perpage);
 
         return [
@@ -1007,12 +1053,14 @@ class email_manager {
         ];
     }
 
-    // =========================================================================
     // Account detail (for webmail.php)
-    // =========================================================================
+    // =========================================================================.
 
     /**
      * Get a student's provisioned email and decrypted password.
+     *
+     * @param int $userid
+     * @return array|null
      */
     public function get_account_for_user(int $userid): ?array {
         global $DB;
@@ -1027,10 +1075,14 @@ class email_manager {
         ];
     }
 
-    // =========================================================================
     // Generate CSV report
-    // =========================================================================
+    // =========================================================================.
 
+    /**
+     * Generate csv report.
+     *
+     * @return string
+     */
     public function generate_csv_report(): string {
         global $DB;
 
@@ -1065,9 +1117,8 @@ class email_manager {
         return implode("\n", $lines);
     }
 
-    // =========================================================================
     // Private helpers
-    // =========================================================================
+    // =========================================================================.
 
     /**
      * Generate the local part (before @) for a user's email address.
@@ -1083,14 +1134,14 @@ class email_manager {
      * @return array [localpart => full email address]
      */
     private function get_server_mailboxes(string $domain): array {
-        if ($this->server_mailboxes !== null) {
-            return $this->server_mailboxes;
+        if ($this->servermailboxes !== null) {
+            return $this->servermailboxes;
         }
-        $this->server_mailboxes = [];
+        $this->servermailboxes = [];
 
         $listed = $this->api->list_accounts();
         if (empty($listed['success']) || empty($listed['accounts'])) {
-            return $this->server_mailboxes;
+            return $this->servermailboxes;
         }
 
         foreach ($listed['accounts'] as $account) {
@@ -1107,11 +1158,11 @@ class email_manager {
             $localpart = strpos($raw, '@') !== false ? substr($raw, 0, strpos($raw, '@')) : $raw;
             $localpart = strtolower(trim($localpart));
             if ($localpart !== '') {
-                $this->server_mailboxes[$localpart] = $localpart . '@' . $domain;
+                $this->servermailboxes[$localpart] = $localpart . '@' . $domain;
             }
         }
 
-        return $this->server_mailboxes;
+        return $this->servermailboxes;
     }
 
     /**
@@ -1129,9 +1180,9 @@ class email_manager {
         };
 
         // 1. The address already in the Moodle profile, but only when it is on
-        //    the college domain. This is where Moodle sends the student's mail,
-        //    so it is the strongest signal of which mailbox is really theirs.
-        //    A personal address (Gmail and the like) is deliberately ignored.
+        // the college domain. This is where Moodle sends the student's mail,
+        // so it is the strongest signal of which mailbox is really theirs.
+        // A personal address (Gmail and the like) is deliberately ignored.
         if (!empty($user->email) && $domain !== '') {
             $parts = explode('@', strtolower(trim($user->email)));
             if (count($parts) === 2 && $parts[1] === strtolower(trim($domain)) && $parts[0] !== '') {
@@ -1140,7 +1191,7 @@ class email_manager {
         }
 
         // 2. Moodle username — the local part when it looks like an address,
-        //    then the sanitised username itself.
+        // then the sanitised username itself.
         if (!empty($user->username)) {
             if (strpos($user->username, '@') !== false) {
                 $localpartonly = strtolower(strtok($user->username, '@'));
@@ -1163,7 +1214,7 @@ class email_manager {
         }
 
         // 4. The configured address format, unless it is the sequential
-        //    autonumber format, which can never match an existing mailbox.
+        // autonumber format, which can never match an existing mailbox.
         $format = $this->get_format();
         if ($format !== self::FORMAT_AUTONUMBER) {
             $formatted = '';
@@ -1231,6 +1282,12 @@ class email_manager {
         return '';
     }
 
+    /**
+     * Generate localpart.
+     *
+     * @param \stdClass $user
+     * @return string
+     */
     private function generate_localpart(\stdClass $user): string {
         $format = $this->get_format();
 
@@ -1254,6 +1311,11 @@ class email_manager {
         }
     }
 
+    /**
+     * Get format.
+     *
+     * @return string
+     */
     private function get_format(): string {
         return get_config('local_studentemail', 'email_format') ?: self::FORMAT_AUTONUMBER;
     }
@@ -1269,8 +1331,13 @@ class email_manager {
         $lockfactory = \core\lock\lock_config::get_lock_factory('local_studentemail');
         $lock = $lockfactory->get_lock('email_number_claim', 15); // Wait up to 15 seconds.
         if (!$lock) {
-            throw new \moodle_exception('error_lock', 'local_studentemail',
-                '', null, 'Could not acquire email numbering lock after 15 seconds.');
+            throw new \moodle_exception(
+                'error_lock',
+                'local_studentemail',
+                '',
+                null,
+                'Could not acquire email numbering lock after 15 seconds.'
+            );
         }
         try {
             $next = (int)(get_config('local_studentemail', 'email_next_number') ?: 5001);
@@ -1281,16 +1348,34 @@ class email_manager {
         }
     }
 
+    /**
+     * Peek current number.
+     *
+     * @return int
+     */
     private function peek_current_number(): int {
         return (int)(get_config('local_studentemail', 'email_next_number') ?: 5001) - 1;
     }
 
     /**
      * Save or update an account record in the DB.
+     *
+     * @param int $userid
+     * @param string $email
+     * @param string $password
+     * @param int|null $studentnumber
+     * @param string $status
+     * @param int $quotamb
+     * @param string $notes
      */
     private function save_account_record(
-        int $userid, string $email, string $password, ?int $studentnumber,
-        string $status, int $quota_mb, string $notes
+        int $userid,
+        string $email,
+        string $password,
+        ?int $studentnumber,
+        string $status,
+        int $quotamb,
+        string $notes
     ): void {
         global $DB;
 
@@ -1301,7 +1386,7 @@ class email_manager {
             'emailpassword' => !empty($password) ? $this->encrypt_password($password) : '',
             'studentnumber' => $studentnumber,
             'status'        => $status,
-            'quota_mb'      => $quota_mb,
+            'quota_mb'      => $quotamb,
             'notes'         => $notes,
             'timecreated'   => $now,
             'timemodified'  => $now,
@@ -1319,6 +1404,9 @@ class email_manager {
 
     /**
      * Extract the local part from a full email address.
+     *
+     * @param string $email
+     * @return string
      */
     private function email_to_localpart(string $email): string {
         return explode('@', $email)[0] ?? '';
@@ -1363,6 +1451,9 @@ class email_manager {
      * Stores as: "v2:" + base64( random_iv_16bytes + ciphertext )
      * The random IV ensures identical passwords produce different ciphertext,
      * preventing correlation across accounts.
+     *
+     * @param string $password
+     * @return string
      */
     public function encrypt_password(string $password): string {
         $key = $this->derive_key();
@@ -1376,6 +1467,9 @@ class email_manager {
      *
      * Supports both the current v2 format (random IV prefixed) and the
      * legacy v1 format (static IV) for backwards compatibility.
+     *
+     * @param string $encrypted
+     * @return string
      */
     public function decrypt_password(string $encrypted): string {
         if (empty($encrypted)) {
@@ -1399,8 +1493,8 @@ class email_manager {
 
         // Legacy v1 format: base64(openssl_encrypted) with static IV.
         // Present only on sites that installed before this fix. Safe to keep.
-        $iv_legacy = substr(hash('sha256', 'studentemail_iv_v1'), 0, 16);
-        return openssl_decrypt(base64_decode($encrypted), 'AES-256-CBC', $key, 0, $iv_legacy) ?: '';
+        $ivlegacy = substr(hash('sha256', 'studentemail_iv_v1'), 0, 16);
+        return openssl_decrypt(base64_decode($encrypted), 'AES-256-CBC', $key, 0, $ivlegacy) ?: '';
     }
 
     /**

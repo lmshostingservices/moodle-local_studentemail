@@ -5,6 +5,14 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * lib.php for local_studentemail.
@@ -17,8 +25,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Extend the Moodle navigation tree.
  *
@@ -26,6 +32,8 @@ defined('MOODLE_INTERNAL') || die();
  * dashboard sidebar and hamburger menu. Only shown when:
  *   - The student has a provisioned email account with status = active
  *   - The webmail URL is configured
+ *
+ * @param \global_navigation $nav
  */
 function local_studentemail_extend_navigation(\global_navigation $nav): void {
     global $USER, $DB, $PAGE;
@@ -41,21 +49,21 @@ function local_studentemail_extend_navigation(\global_navigation $nav): void {
     }
 
     // Point to native mailbox if enabled, otherwise fall back to credential page.
-    $mailbox_enabled = get_config('local_studentemail', 'mailbox_enabled');
-    if (!empty($mailbox_enabled)) {
-        $myemail_url = new moodle_url('/local/studentemail/mailbox.php');
+    $mailboxenabled = get_config('local_studentemail', 'mailbox_enabled');
+    if (!empty($mailboxenabled)) {
+        $myemailurl = new moodle_url('/local/studentemail/mailbox.php');
     } else {
-        $webmail_url = get_config('local_studentemail', 'webmail_url');
-        if (empty($webmail_url)) {
+        $webmailurl = get_config('local_studentemail', 'webmail_url');
+        if (empty($webmailurl)) {
             return;
         }
-        $myemail_url = new moodle_url('/local/studentemail/webmail.php');
+        $myemailurl = new moodle_url('/local/studentemail/webmail.php');
     }
 
     // Add "My Email" node to main navigation.
     $node = $nav->add(
         get_string('myemail', 'local_studentemail'),
-        $myemail_url,
+        $myemailurl,
         navigation_node::TYPE_CUSTOM,
         null,
         'local_studentemail_myemail',
@@ -69,6 +77,8 @@ function local_studentemail_extend_navigation(\global_navigation $nav): void {
 
 /**
  * Extend the frontpage navigation.
+ *
+ * @param \navigation_node $nav
  */
 function local_studentemail_extend_navigation_frontpage(\navigation_node $nav): void {
     // Intentionally empty — handled by extend_navigation above.

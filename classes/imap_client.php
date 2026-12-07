@@ -5,6 +5,14 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * IMAP/SMTP client for the Student Email mailbox page.
@@ -20,11 +28,14 @@
 
 namespace local_studentemail;
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Imap client.
+ *
+ * @package    local_studentemail
+ */
 class imap_client {
     /** @var string Full IMAP mailbox spec e.g. {mail.host:993/imap/ssl}INBOX */
-    private string $mailbox_spec;
+    private string $mailboxspec;
     /** @var string Email address used as username */
     private string $username;
     /** @var string Plaintext mailbox password */
@@ -32,28 +43,37 @@ class imap_client {
     /** @var resource|false IMAP stream */
     private $stream = false;
     /** @var string Accumulated PHPMailer SMTP debug output for the last send_message() call */
-    private string $smtp_debug_log = '';
+    private string $smtpdebuglog = '';
     /** @var string Raw MIME source of the last successfully sent message (for the Sent append) */
-    private string $last_sent_mime = '';
+    private string $lastsentmime = '';
     /** @var string Diagnostic notes from the last Sent/Drafts IMAP append */
-    private string $append_log = '';
+    private string $appendlog = '';
     /** @var array Resolved special-folder names, keyed by type ('sent'|'drafts') */
-    private array $special_folder_cache = [];
+    private array $specialfoldercache = [];
     /** @var string Folder the last Sent/Drafts append targeted */
-    private string $last_append_folder = '';
+    private string $lastappendfolder = '';
 
     // -------------------------------------------------------------------------
     // Construction
-    // -------------------------------------------------------------------------
+    // -------------------------------------------------------------------------.
 
+    /**
+     * Construct.
+     *
+     * @param string $email
+     * @param string $password
+     */
     public function __construct(string $email, string $password) {
         $this->username = $email;
         $this->password = $password;
-        $this->mailbox_spec = $this->build_mailbox_spec('INBOX');
+        $this->mailboxspec = $this->build_mailbox_spec('INBOX');
     }
 
     /**
      * Build an IMAP mailbox connection string for the given folder.
+     *
+     * @param string $folder
+     * @return string
      */
     private function build_mailbox_spec(string $folder = 'INBOX'): string {
         $host       = trim(get_config('auth_studentemail', 'imap_host') ?? '');
@@ -68,14 +88,16 @@ class imap_client {
         }
 
         // Prefer auth_studentemail config; fall back to local_studentemail settings.
-        $port_raw   = get_config('auth_studentemail', 'imap_port');
-        $port       = (int)((!empty($port_raw) ? $port_raw : null) ?? get_config('local_studentemail', 'imap_port') ?? 993);
-        $type_raw   = get_config('auth_studentemail', 'imap_type');
-        $type       = (!empty($type_raw) ? $type_raw : null) ?: (get_config('local_studentemail', 'imap_type') ?: 'imap');
-        $enc_raw    = get_config('auth_studentemail', 'imap_encryption');
-        $encryption = (!empty($enc_raw) ? $enc_raw : null) ?: (get_config('local_studentemail', 'imap_encryption') ?: 'ssl');
-        $novalidate = !empty(get_config('auth_studentemail', 'imap_novalidate')) || !empty(get_config('local_studentemail', 'imap_novalidate'));
-        $strip      = !empty(get_config('auth_studentemail', 'strip_domain')) || !empty(get_config('local_studentemail', 'imap_strip_domain'));
+        $portraw   = get_config('auth_studentemail', 'imap_port');
+        $port       = (int)((!empty($portraw) ? $portraw : null) ?? get_config('local_studentemail', 'imap_port') ?? 993);
+        $typeraw   = get_config('auth_studentemail', 'imap_type');
+        $type       = (!empty($typeraw) ? $typeraw : null) ?: (get_config('local_studentemail', 'imap_type') ?: 'imap');
+        $encraw    = get_config('auth_studentemail', 'imap_encryption');
+        $encryption = (!empty($encraw) ? $encraw : null) ?: (get_config('local_studentemail', 'imap_encryption') ?: 'ssl');
+        $novalidate = !empty(get_config('auth_studentemail', 'imap_novalidate'))
+            || !empty(get_config('local_studentemail', 'imap_novalidate'));
+        $strip      = !empty(get_config('auth_studentemail', 'strip_domain'))
+            || !empty(get_config('local_studentemail', 'imap_strip_domain'));
 
         $flags = '/' . $type;
         switch ($encryption) {
@@ -114,12 +136,13 @@ class imap_client {
 
     // -------------------------------------------------------------------------
     // Connection management
-    // -------------------------------------------------------------------------
+    // -------------------------------------------------------------------------.
 
     /**
      * Open (or reuse) an IMAP connection to the given folder.
      *
      * @throws \moodle_exception on failure
+     * @param string $folder
      */
     public function connect(string $folder = 'INBOX'): void {
         if (!function_exists('imap_open')) {
@@ -157,6 +180,9 @@ class imap_client {
         $this->stream = $stream;
     }
 
+    /**
+     * Close.
+     */
     public function close(): void {
         if ($this->stream) {
             @imap_close($this->stream, CL_EXPUNGE);
@@ -166,7 +192,7 @@ class imap_client {
 
     // -------------------------------------------------------------------------
     // Folder list
-    // -------------------------------------------------------------------------
+    // -------------------------------------------------------------------------.
 
     /**
      * Return an array of folder names the student can access.
@@ -199,8 +225,12 @@ class imap_client {
 
         // Sort: INBOX first, then alphabetical.
         usort($folders, function ($a, $b) {
-            if (strtoupper($a) === 'INBOX') return -1;
-            if (strtoupper($b) === 'INBOX') return 1;
+            if (strtoupper($a) === 'INBOX') {
+                return -1;
+            }
+            if (strtoupper($b) === 'INBOX') {
+                return 1;
+            }
             return strcmp($a, $b);
         });
 
@@ -209,7 +239,7 @@ class imap_client {
 
     // -------------------------------------------------------------------------
     // Message list
-    // -------------------------------------------------------------------------
+    // -------------------------------------------------------------------------.
 
     /**
      * Get an array of message summaries for the given folder.
@@ -264,7 +294,7 @@ class imap_client {
 
     // -------------------------------------------------------------------------
     // Full message fetch
-    // -------------------------------------------------------------------------
+    // -------------------------------------------------------------------------.
 
     /**
      * Fetch a single message body + headers by message number.
@@ -282,34 +312,34 @@ class imap_client {
         }
 
         $structure = @imap_fetchstructure($this->stream, $msgno);
-        [$body_html, $body_plain, $attachments] = $this->extract_body($msgno, $structure);
+        [$bodyhtml, $bodyplain, $attachments] = $this->extract_body($msgno, $structure);
 
         // Mark as read.
         @imap_setflag_full($this->stream, (string)$msgno, '\\Seen');
 
-        $from_addr = '';
-        $from_name = '';
+        $fromaddr = '';
+        $fromname = '';
         if (!empty($header->from)) {
             $f = $header->from[0];
-            $from_addr = $f->mailbox . '@' . $f->host;
-            $from_name = !empty($f->personal)
-                ? $this->decode_header($f->personal) : $from_addr;
+            $fromaddr = $f->mailbox . '@' . $f->host;
+            $fromname = !empty($f->personal)
+                ? $this->decode_header($f->personal) : $fromaddr;
         }
 
-        $to_list = [];
+        $tolist = [];
         if (!empty($header->to)) {
             foreach ($header->to as $t) {
-                $to_list[] = (!empty($t->personal) ? $this->decode_header($t->personal) . ' ' : '')
+                $tolist[] = (!empty($t->personal) ? $this->decode_header($t->personal) . ' ' : '')
                     . '<' . $t->mailbox . '@' . $t->host . '>';
             }
         }
 
         // CC recipients.
-        $cc_list = [];
+        $cclist = [];
         if (!empty($header->cc)) {
             foreach ($header->cc as $c) {
                 if (!empty($c->mailbox) && !empty($c->host)) {
-                    $cc_list[] = (!empty($c->personal) ? $this->decode_header($c->personal) . ' ' : '')
+                    $cclist[] = (!empty($c->personal) ? $this->decode_header($c->personal) . ' ' : '')
                         . '<' . $c->mailbox . '@' . $c->host . '>';
                 }
             }
@@ -319,22 +349,28 @@ class imap_client {
             'msgno'       => $msgno,
             'uid'         => imap_uid($this->stream, $msgno),
             'subject'     => $this->decode_header($header->subject ?? '(no subject)'),
-            'from_name'   => $from_name,
-            'from_email'  => $from_addr,
-            'to'          => implode(', ', $to_list),
-            'cc'          => implode(', ', $cc_list),
+            'from_name'   => $fromname,
+            'from_email'  => $fromaddr,
+            'to'          => implode(', ', $tolist),
+            'cc'          => implode(', ', $cclist),
             'date'        => $this->format_date($header->date ?? ''),
             'date_raw'    => $header->date ?? '',
-            'body_html'   => $body_html ? $this->sanitise_html($body_html) : '',
-            'body_plain'  => $body_plain,
+            'body_html'   => $bodyhtml ? $this->sanitise_html($bodyhtml) : '',
+            'body_plain'  => $bodyplain,
             'attachments' => $attachments,
         ];
     }
 
     // -------------------------------------------------------------------------
     // Unread count
-    // -------------------------------------------------------------------------
+    // -------------------------------------------------------------------------.
 
+    /**
+     * Get unread count.
+     *
+     * @param string $folder
+     * @return int
+     */
     public function get_unread_count(string $folder = 'INBOX'): int {
         $this->connect($folder);
         $check = @imap_mailboxmsginfo($this->stream);
@@ -343,8 +379,14 @@ class imap_client {
 
     // -------------------------------------------------------------------------
     // Actions
-    // -------------------------------------------------------------------------
+    // -------------------------------------------------------------------------.
 
+    /**
+     * Mark read.
+     *
+     * @param int $msgno
+     * @param bool $read
+     */
     public function mark_read(int $msgno, bool $read = true): void {
         // Caller is responsible for connecting to the correct folder first.
         // Do NOT call $this->connect() here — it would reset the stream to INBOX
@@ -356,12 +398,25 @@ class imap_client {
         }
     }
 
+    /**
+     * Delete message.
+     *
+     * @param int $msgno
+     * @param string $folder
+     */
     public function delete_message(int $msgno, string $folder = 'INBOX'): void {
         $this->connect($folder);
         @imap_delete($this->stream, (string)$msgno);
         @imap_expunge($this->stream);
     }
 
+    /**
+     * Toggle flag.
+     *
+     * @param int $msgno
+     * @param string $folder
+     * @param bool $flagged
+     */
     public function toggle_flag(int $msgno, string $folder, bool $flagged): void {
         $this->connect($folder);
         if ($flagged) {
@@ -373,7 +428,7 @@ class imap_client {
 
     // -------------------------------------------------------------------------
     // Server-side search (IMAP SEARCH)
-    // -------------------------------------------------------------------------
+    // -------------------------------------------------------------------------.
 
     /**
      * Search messages in a folder using IMAP SEARCH.
@@ -390,7 +445,7 @@ class imap_client {
         $this->connect($folder);
 
         $q = addcslashes(trim($query), '"\\');
-        // Build: OR OR SUBJECT "q" FROM "q" TEXT "q"
+        // Build: OR OR SUBJECT "q" FROM "q" TEXT "q".
         $criteria = 'OR OR SUBJECT "' . $q . '" FROM "' . $q . '" TEXT "' . $q . '"';
 
         $uids = @imap_search($this->stream, $criteria, SE_UID);
@@ -406,9 +461,13 @@ class imap_client {
         $messages = [];
         foreach ($slice as $uid) {
             $msgno = @imap_msgno($this->stream, $uid);
-            if (!$msgno) continue;
+            if (!$msgno) {
+                continue;
+            }
             $ov = @imap_fetch_overview($this->stream, (string)$msgno, 0);
-            if (!$ov) continue;
+            if (!$ov) {
+                continue;
+            }
             $o = $ov[0];
             $messages[] = [
                 'msgno'    => (int)$o->msgno,
@@ -429,7 +488,7 @@ class imap_client {
 
     // -------------------------------------------------------------------------
     // Attachment fetch
-    // -------------------------------------------------------------------------
+    // -------------------------------------------------------------------------.
 
     /**
      * Fetch a single attachment part and return it base64-encoded.
@@ -444,10 +503,10 @@ class imap_client {
         $this->connect($folder);
 
         $structure = @imap_fetchstructure($this->stream, $msgno);
-        $part_info = $this->find_part_by_num($structure, $partnum);
+        $partinfo = $this->find_part_by_num($structure, $partnum);
 
         $raw  = @imap_fetchbody($this->stream, $msgno, $partnum);
-        $data = $this->decode_part($raw, $part_info ? ($part_info->encoding ?? ENCBASE64) : ENCBASE64);
+        $data = $this->decode_part($raw, $partinfo ? ($partinfo->encoding ?? ENCBASE64) : ENCBASE64);
 
         // Enforce 20 MB download limit.
         if (strlen($data) > 20 * 1024 * 1024) {
@@ -457,8 +516,8 @@ class imap_client {
         $filename = '';
         $mime     = 'application/octet-stream';
 
-        if ($part_info) {
-            $type_map = [
+        if ($partinfo) {
+            $typemap = [
                 TYPETEXT        => 'text',
                 TYPEMULTIPART   => 'multipart',
                 TYPEMESSAGE     => 'message',
@@ -468,19 +527,19 @@ class imap_client {
                 TYPEIMAGE       => 'image',
                 TYPEOTHER       => 'application',
             ];
-            $type_str = $type_map[$part_info->type ?? TYPEOTHER] ?? 'application';
-            $subtype  = strtolower($part_info->subtype ?? 'octet-stream');
-            $mime     = $type_str . '/' . $subtype;
+            $typestr = $typemap[$partinfo->type ?? TYPEOTHER] ?? 'application';
+            $subtype  = strtolower($partinfo->subtype ?? 'octet-stream');
+            $mime     = $typestr . '/' . $subtype;
 
-            if (!empty($part_info->dparameters)) {
-                foreach ($part_info->dparameters as $dp) {
+            if (!empty($partinfo->dparameters)) {
+                foreach ($partinfo->dparameters as $dp) {
                     if (strtolower($dp->attribute) === 'filename') {
                         $filename = $this->decode_header($dp->value);
                     }
                 }
             }
-            if (empty($filename) && !empty($part_info->parameters)) {
-                foreach ($part_info->parameters as $p) {
+            if (empty($filename) && !empty($partinfo->parameters)) {
+                foreach ($partinfo->parameters as $p) {
                     if (strtolower($p->attribute) === 'name') {
                         $filename = $this->decode_header($p->value);
                     }
@@ -498,6 +557,10 @@ class imap_client {
 
     /**
      * Walk the message structure to find a part by its dotted part number.
+     *
+     * @param object $structure
+     * @param string $partnum
+     * @return object|null
      */
     private function find_part_by_num(object $structure, string $partnum): ?object {
         $parts = explode('.', $partnum);
@@ -516,33 +579,42 @@ class imap_client {
         return $current;
     }
 
-    public function move_message(int $msgno, string $from_folder, string $to_folder): void {
-        $this->connect($from_folder);
+    /**
+     * Move message.
+     *
+     * @param int $msgno
+     * @param string $fromfolder
+     * @param string $tofolder
+     */
+    public function move_message(int $msgno, string $fromfolder, string $tofolder): void {
+        $this->connect($fromfolder);
         $server  = '{' . $this->get_host_spec() . '}';
-        @imap_mail_move($this->stream, (string)$msgno, $server . $to_folder);
+        @imap_mail_move($this->stream, (string)$msgno, $server . $tofolder);
         @imap_expunge($this->stream);
     }
 
     // -------------------------------------------------------------------------
     // Send via SMTP (Moodle bundled PHPMailer)
-    // -------------------------------------------------------------------------
+    // -------------------------------------------------------------------------.
 
     /**
      * Send an email on behalf of the student via SMTP.
      *
-     * @param  string $from_email Student's college email address
-     * @param  string $from_name  Student's display name
+     * @param  string $fromemail Student's college email address
+     * @param  string $fromname  Student's display name
      * @param  string $to         Recipient address(es), comma-separated
      * @param  string $subject
-     * @param  string $body_html  HTML body (will auto-generate plain text)
+     * @param  string $bodyhtml  HTML body (will auto-generate plain text)
+     * @param string $cc
+     * @param array $attachments
      * @throws \moodle_exception on SMTP failure
      */
     public function send_message(
-        string $from_email,
-        string $from_name,
+        string $fromemail,
+        string $fromname,
         string $to,
         string $subject,
-        string $body_html,
+        string $bodyhtml,
         string $cc = '',
         array $attachments = []
     ): void {
@@ -550,21 +622,22 @@ class imap_client {
 
         require_once($CFG->dirroot . '/lib/phpmailer/moodle_phpmailer.php');
 
-        $smtp_host = trim(get_config('local_studentemail', 'smtp_host') ?? '');
-        $smtp_port = (int)(get_config('local_studentemail', 'smtp_port') ?? 587);
-        $smtp_enc  = get_config('local_studentemail', 'smtp_encryption') ?: 'tls';
+        $smtphost = trim(get_config('local_studentemail', 'smtp_host') ?? '');
+        $smtpport = (int)(get_config('local_studentemail', 'smtp_port') ?? 587);
+        $smtpenc  = get_config('local_studentemail', 'smtp_encryption') ?: 'tls';
 
-        if (empty($smtp_host)) {
+        if (empty($smtphost)) {
             throw new \moodle_exception('error_nosmtp', 'local_studentemail');
         }
 
         // Reset SMTP debug log for this send attempt.
-        $this->smtp_debug_log = '';
+        $this->smtpdebuglog = '';
         $dbg = function (string $line): void {
-            $this->smtp_debug_log .= '[' . date('H:i:s') . '] ' . $line . "\n";
+            $this->smtpdebuglog .= '[' . date('H:i:s') . '] ' . $line . "\n";
         };
 
-        $dbg("STEP 1 - send_message entered — host={$smtp_host}:{$smtp_port} enc={$smtp_enc} from={$from_email} user={$this->username}");
+        $dbg("STEP 1 - send_message entered — host={$smtphost}:{$smtpport} enc={$smtpenc} from={$fromemail}" .
+            " user={$this->username}");
 
         $mail = new \moodle_phpmailer();
         $dbg('STEP 2 - moodle_phpmailer created');
@@ -581,8 +654,8 @@ class imap_client {
         $mail->isSMTP();
         $dbg('STEP 3 - isSMTP() called');
 
-        $mail->Host = $smtp_host;
-        $dbg("STEP 4 - Host set: {$smtp_host}");
+        $mail->Host = $smtphost;
+        $dbg("STEP 4 - Host set: {$smtphost}");
 
         $mail->SMTPAuth = true;
         $mail->Username = $this->username;
@@ -591,9 +664,9 @@ class imap_client {
         $mail->Password = $this->password;
         $dbg('STEP 6 - Password set (length=' . strlen($this->password) . ')');
 
-        $mail->Port = $smtp_port;
+        $mail->Port = $smtpport;
 
-        switch ($smtp_enc) {
+        switch ($smtpenc) {
             case 'ssl':
                 $mail->SMTPSecure = 'ssl';
                 break;
@@ -605,7 +678,7 @@ class imap_client {
                 $mail->SMTPAutoTLS = false;
         }
 
-        $mail->setFrom($from_email, $from_name);
+        $mail->setFrom($fromemail, $fromname);
 
         // Parse comma-separated recipients.
         foreach (explode(',', $to) as $addr) {
@@ -627,8 +700,8 @@ class imap_client {
 
         $mail->isHTML(true);
         $mail->Subject  = $subject;
-        $mail->Body     = $body_html;
-        $mail->AltBody  = strip_tags($body_html);
+        $mail->Body     = $bodyhtml;
+        $mail->AltBody  = strip_tags($bodyhtml);
         $mail->CharSet  = 'UTF-8';
 
         // Add file attachments.
@@ -653,19 +726,21 @@ class imap_client {
 
         $dbg('STEP 7 - About to call $mail->send()');
         try {
-            $send_result = $mail->send();
-        } catch (\Throwable $phpmailer_ex) {
+            $sendresult = $mail->send();
+        } catch (\Throwable $phpmailerex) {
             // PHPMailer throws when $mail->exceptions = true.
             // Keep message ASCII-safe — SMTP log is returned separately via get_smtp_debug_log().
-            $dbg('STEP 7b - PHPMailer threw: ' . $phpmailer_ex->getMessage());
+            $dbg('STEP 7b - PHPMailer threw: ' . $phpmailerex->getMessage());
             throw new \Exception(
-                'PHPMailer exception: ' . $phpmailer_ex->getMessage()
+                'PHPMailer exception: ' . $phpmailerex->getMessage()
                 . ' | ErrorInfo: ' . $mail->ErrorInfo,
-                0, $phpmailer_ex
+                0,
+                $phpmailerex
             );
         }
-        $dbg('STEP 8 - $mail->send() returned: ' . ($send_result ? 'TRUE (delivered)' : 'FALSE — ErrorInfo: [' . $mail->ErrorInfo . ']'));
-        if (!$send_result) {
+        $dbg('STEP 8 - $mail->send() returned: '
+            . ($sendresult ? 'TRUE (delivered)' : 'FALSE — ErrorInfo: [' . $mail->ErrorInfo . ']'));
+        if (!$sendresult) {
             // Keep message ASCII-safe — smtp_log in the JSON response carries the full conversation.
             throw new \Exception(
                 'SMTP send() returned false.'
@@ -680,11 +755,11 @@ class imap_client {
         // append it to the cPanel mailbox's Sent folder AFTER the HTTP response has
         // been flushed (see append_sent_copy()). Capturing is cheap and cannot hang;
         // only the IMAP append itself is deferred.
-        $this->last_sent_mime = '';
+        $this->lastsentmime = '';
         if (method_exists($mail, 'getSentMIMEMessage')) {
             try {
-                $this->last_sent_mime = (string)$mail->getSentMIMEMessage();
-                $dbg('STEP 9 - captured sent MIME (' . strlen($this->last_sent_mime) . ' bytes) for Sent-folder append');
+                $this->lastsentmime = (string)$mail->getSentMIMEMessage();
+                $dbg('STEP 9 - captured sent MIME (' . strlen($this->lastsentmime) . ' bytes) for Sent-folder append');
             } catch (\Throwable $e) {
                 $dbg('STEP 9 - could not capture sent MIME: ' . $e->getMessage());
             }
@@ -693,13 +768,13 @@ class imap_client {
 
     // -------------------------------------------------------------------------
     // Sent / Drafts folder support (real cPanel IMAP folders)
-    // -------------------------------------------------------------------------
+    // -------------------------------------------------------------------------.
 
     /**
      * Diagnostic notes from the last Sent/Drafts append attempt.
      */
     public function get_append_log(): string {
-        return $this->append_log;
+        return $this->appendlog;
     }
 
     /**
@@ -708,14 +783,14 @@ class imap_client {
      * @return string
      */
     public function get_last_append_folder(): string {
-        return $this->last_append_folder;
+        return $this->lastappendfolder;
     }
 
     /**
      * True when send_message() captured a MIME source that can be filed in Sent.
      */
     public function has_sent_copy(): bool {
-        return $this->last_sent_mime !== '';
+        return $this->lastsentmime !== '';
     }
 
     /**
@@ -727,17 +802,17 @@ class imap_client {
      * @return bool true when the copy was filed.
      */
     public function append_sent_copy(): bool {
-        if ($this->last_sent_mime === '') {
-            $this->append_log .= "no captured MIME — nothing to file in Sent\n";
+        if ($this->lastsentmime === '') {
+            $this->appendlog .= "no captured MIME — nothing to file in Sent\n";
             return false;
         }
         $folder = $this->find_special_folder('sent');
         if ($folder === '') {
-            $this->append_log .= "no Sent folder available\n";
+            $this->appendlog .= "no Sent folder available\n";
             return false;
         }
-        $this->last_append_folder = $folder;
-        return $this->append_raw($folder, $this->last_sent_mime, "\\Seen");
+        $this->lastappendfolder = $folder;
+        return $this->append_raw($folder, $this->lastsentmime, "\\Seen");
     }
 
     /**
@@ -748,13 +823,20 @@ class imap_client {
      * than one per autosave tick.
      *
      * @return array ['folder' => string, 'replaced' => int]
+     * @param string $fromemail
+     * @param string $fromname
+     * @param string $to
+     * @param string $subject
+     * @param string $bodyhtml
+     * @param string $cc
+     * @param string $draftid
      */
     public function save_draft(
-        string $from_email,
-        string $from_name,
+        string $fromemail,
+        string $fromname,
         string $to,
         string $subject,
-        string $body_html,
+        string $bodyhtml,
         string $cc = '',
         string $draftid = ''
     ): array {
@@ -768,12 +850,16 @@ class imap_client {
             $replaced = $this->delete_drafts_by_id($draftid, $folder);
         }
 
-        $raw = $this->build_draft_mime($from_email, $from_name, $to, $subject, $body_html, $cc, $draftid);
-        $this->last_append_folder = $folder;
+        $raw = $this->build_draft_mime($fromemail, $fromname, $to, $subject, $bodyhtml, $cc, $draftid);
+        $this->lastappendfolder = $folder;
         $ok  = $this->append_raw($folder, $raw, "\\Draft \\Seen");
         if (!$ok) {
-            throw new \moodle_exception('draft_notsaved', 'local_studentemail', '',
-                $this->append_log !== '' ? $this->append_log : imap_last_error());
+            throw new \moodle_exception(
+                'draft_notsaved',
+                'local_studentemail',
+                '',
+                $this->appendlog !== '' ? $this->appendlog : imap_last_error()
+            );
         }
         return ['folder' => $folder, 'replaced' => $replaced];
     }
@@ -782,6 +868,8 @@ class imap_client {
      * Delete every message in Drafts carrying the given X-SEM-Draft-Id.
      *
      * @return int number of drafts removed
+     * @param string $draftid
+     * @param string $folder
      */
     public function delete_drafts_by_id(string $draftid, string $folder = ''): int {
         if ($draftid === '') {
@@ -796,7 +884,7 @@ class imap_client {
         try {
             $this->connect($folder);
         } catch (\Throwable $e) {
-            $this->append_log .= 'could not open ' . $folder . ' to clear old drafts: ' . $e->getMessage() . "\n";
+            $this->appendlog .= 'could not open ' . $folder . ' to clear old drafts: ' . $e->getMessage() . "\n";
             return 0;
         }
         // Draft ids are generated by this plugin (hex only) — safe inside the search string.
@@ -825,8 +913,8 @@ class imap_client {
      */
     public function find_special_folder(string $type, bool $create = true): string {
         $type = ($type === 'drafts') ? 'drafts' : 'sent';
-        if (isset($this->special_folder_cache[$type])) {
-            return $this->special_folder_cache[$type];
+        if (isset($this->specialfoldercache[$type])) {
+            return $this->specialfoldercache[$type];
         }
 
         $needle     = ($type === 'drafts') ? 'draft' : 'sent';
@@ -839,9 +927,9 @@ class imap_client {
         try {
             $names = $this->list_folders();
         } catch (\Throwable $e) {
-            $this->append_log .= 'folder list failed: ' . $e->getMessage() . "\n";
+            $this->appendlog .= 'folder list failed: ' . $e->getMessage() . "\n";
         }
-        $this->append_log .= 'folders seen: ' . implode(', ', $names) . "\n";
+        $this->appendlog .= 'folders seen: ' . implode(', ', $names) . "\n";
 
         // 1. Exact match against the names the server reported.
         foreach ($candidates as $c) {
@@ -861,7 +949,7 @@ class imap_client {
         }
 
         // 3. The server list may be unusable (imap_list can fail or return
-        //    unparseable names) — probe the conventional names directly.
+        // unparseable names) — probe the conventional names directly.
         foreach ($candidates as $c) {
             if ($this->folder_exists($c)) {
                 return $this->cache_folder($type, $c);
@@ -886,12 +974,12 @@ class imap_client {
             $spec = $this->build_mailbox_spec($target);
             $made = @imap_createmailbox($this->stream, $spec);
             @imap_subscribe($this->stream, $spec);
-            $this->append_log .= 'create "' . $target . '": ' . ($made ? 'OK' : 'FAILED ' . $this->imap_error()) . "\n";
+            $this->appendlog .= 'create "' . $target . '": ' . ($made ? 'OK' : 'FAILED ' . $this->imap_error()) . "\n";
             if (!$made && !$this->folder_exists($target)) {
                 return '';
             }
         } catch (\Throwable $e) {
-            $this->append_log .= 'could not create ' . $target . ': ' . $e->getMessage() . "\n";
+            $this->appendlog .= 'could not create ' . $target . ': ' . $e->getMessage() . "\n";
             return '';
         }
 
@@ -906,8 +994,8 @@ class imap_client {
      * @return string
      */
     private function cache_folder(string $type, string $folder): string {
-        $this->special_folder_cache[$type] = $folder;
-        $this->append_log .= 'resolved ' . $type . ' folder: "' . $folder . "\"\n";
+        $this->specialfoldercache[$type] = $folder;
+        $this->appendlog .= 'resolved ' . $type . ' folder: "' . $folder . "\"\n";
         return $folder;
     }
 
@@ -954,19 +1042,24 @@ class imap_client {
 
     /**
      * Append a raw RFC-822 message to a folder on the server.
+     *
+     * @param string $folder
+     * @param string $raw
+     * @param string $flags
+     * @return bool
      */
     private function append_raw(string $folder, string $raw, string $flags = ''): bool {
         try {
             $this->ensure_stream();
         } catch (\Throwable $e) {
-            $this->append_log .= 'append connect failed: ' . $e->getMessage() . "\n";
+            $this->appendlog .= 'append connect failed: ' . $e->getMessage() . "\n";
             return false;
         }
         // IMAP APPEND requires CRLF line endings.
         $raw  = preg_replace("/\r\n|\r|\n/", "\r\n", $raw);
         $spec = $this->build_mailbox_spec($folder);
         $ok   = @imap_append($this->stream, $spec, $raw, $flags);
-        $this->append_log .= 'append ' . strlen($raw) . ' bytes to "' . $folder . '" (' . $spec . '): '
+        $this->appendlog .= 'append ' . strlen($raw) . ' bytes to "' . $folder . '" (' . $spec . '): '
             . ($ok ? 'OK' : 'FAILED ' . $this->imap_error()) . "\n";
         return (bool)$ok;
     }
@@ -976,13 +1069,22 @@ class imap_client {
      *
      * Hand-rolled rather than routed through PHPMailer because a draft is
      * routinely incomplete (no recipient yet), which PHPMailer rejects.
+     *
+     * @param string $fromemail
+     * @param string $fromname
+     * @param string $to
+     * @param string $subject
+     * @param string $bodyhtml
+     * @param string $cc
+     * @param string $draftid
+     * @return string
      */
     private function build_draft_mime(
-        string $from_email,
-        string $from_name,
+        string $fromemail,
+        string $fromname,
         string $to,
         string $subject,
-        string $body_html,
+        string $bodyhtml,
         string $cc,
         string $draftid
     ): string {
@@ -1004,11 +1106,11 @@ class imap_client {
             return implode(', ', $out);
         };
 
-        $from = $from_name !== ''
-            ? $enc($from_name) . ' <' . $from_email . '>'
-            : $from_email;
+        $from = $fromname !== ''
+            ? $enc($fromname) . ' <' . $fromemail . '>'
+            : $fromemail;
 
-        $domain = substr(strrchr($from_email, '@') ?: '@localhost', 1);
+        $domain = substr(strrchr($fromemail, '@') ?: '@localhost', 1);
         $headers = [
             'Date: ' . date('r'),
             'From: ' . $from,
@@ -1033,7 +1135,7 @@ class imap_client {
             $headers[] = 'X-SEM-Draft-Id: ' . preg_replace('/[^A-Za-z0-9._-]/', '', $draftid);
         }
 
-        $body = chunk_split(base64_encode($body_html), 76, "\r\n");
+        $body = chunk_split(base64_encode($bodyhtml), 76, "\r\n");
 
         return implode("\r\n", $headers) . "\r\n\r\n" . $body;
     }
@@ -1046,13 +1148,18 @@ class imap_client {
      * SSH or cPanel file access.
      */
     public function get_smtp_debug_log(): string {
-        return $this->smtp_debug_log;
+        return $this->smtpdebuglog;
     }
 
     // -------------------------------------------------------------------------
     // Internal helpers
-    // -------------------------------------------------------------------------
+    // -------------------------------------------------------------------------.
 
+    /**
+     * Get host spec.
+     *
+     * @return string
+     */
     private function get_host_spec(): string {
         $host = trim(get_config('auth_studentemail', 'imap_host') ?? '');
         if (empty($host)) {
@@ -1068,11 +1175,18 @@ class imap_client {
 
     /**
      * Decode MIME-encoded email header value (RFC 2047).
+     *
+     * @param string $value
+     * @return string
      */
     private function decode_header(string $value): string {
-        if (empty($value)) return '';
+        if (empty($value)) {
+            return '';
+        }
         $decoded = imap_mime_header_decode($value);
-        if (!$decoded) return $value;
+        if (!$decoded) {
+            return $value;
+        }
 
         $result = '';
         foreach ($decoded as $part) {
@@ -1088,21 +1202,28 @@ class imap_client {
 
     /**
      * Format an email date string into a human-friendly form.
+     *
+     * @param string $date
+     * @return string
      */
     private function format_date(string $date): string {
-        if (empty($date)) return '';
+        if (empty($date)) {
+            return '';
+        }
         $ts = @strtotime($date);
-        if (!$ts) return $date;
+        if (!$ts) {
+            return $date;
+        }
 
         $now   = time();
         $diff  = $now - $ts;
 
         if ($diff < 86400 && date('d', $ts) === date('d', $now)) {
-            return date('g:i A', $ts); // Today: show time
-        } elseif ($diff < 7 * 86400) {
-            return date('D g:i A', $ts); // This week: day + time
+            return date('g:i A', $ts); // Today: show time.
+        } else if ($diff < 7 * 86400) {
+            return date('D g:i A', $ts); // This week: day + time.
         } else {
-            return date('d M Y', $ts); // Older: full date
+            return date('d M Y', $ts); // Older: full date.
         }
     }
 
@@ -1110,6 +1231,8 @@ class imap_client {
      * Extract plain text, HTML body, and attachment list from a message structure.
      *
      * @return array [html, plain, attachments]
+     * @param int $msgno
+     * @param object $structure
      */
     private function extract_body(int $msgno, object $structure): array {
         $html        = '';
@@ -1136,35 +1259,52 @@ class imap_client {
         return [$html, $plain, $attachments];
     }
 
-    private function parse_parts(int $msgno, array $parts, string &$html, string &$plain, array &$attachments, string $prefix): void {
+    /**
+     * Parse parts.
+     *
+     * @param int $msgno
+     * @param array $parts
+     * @param string $html
+     * @param string $plain
+     * @param array $attachments
+     * @param string $prefix
+     */
+    private function parse_parts(
+        int $msgno,
+        array $parts,
+        string &$html,
+        string &$plain,
+        array &$attachments,
+        string $prefix
+    ): void {
         foreach ($parts as $index => $part) {
             $partnum = $prefix === '' ? (string)($index + 1) : $prefix . '.' . ($index + 1);
 
             // Check if this is an attachment.
-            $is_attachment = false;
+            $isattachment = false;
             $filename      = '';
             if (!empty($part->ifdparameters)) {
                 foreach ($part->dparameters as $dp) {
                     if (strtolower($dp->attribute) === 'filename') {
-                        $is_attachment = true;
+                        $isattachment = true;
                         $filename      = $this->decode_header($dp->value);
                     }
                 }
             }
-            if (!$is_attachment && !empty($part->ifparameters)) {
+            if (!$isattachment && !empty($part->ifparameters)) {
                 foreach ($part->parameters as $p) {
                     if (strtolower($p->attribute) === 'name') {
-                        $is_attachment = true;
+                        $isattachment = true;
                         $filename      = $this->decode_header($p->value);
                     }
                 }
             }
             // Parts with Content-Disposition: attachment.
             if (!empty($part->ifdisposition) && strtolower($part->disposition ?? '') === 'attachment') {
-                $is_attachment = true;
+                $isattachment = true;
             }
 
-            if ($is_attachment && !empty($filename)) {
+            if ($isattachment && !empty($filename)) {
                 $attachments[] = [
                     'filename' => $filename,
                     'partnum'  => $partnum,
@@ -1195,6 +1335,13 @@ class imap_client {
         }
     }
 
+    /**
+     * Decode part.
+     *
+     * @param string $data
+     * @param int $encoding
+     * @return string
+     */
     private function decode_part(string $data, int $encoding): string {
         switch ($encoding) {
             case ENCBASE64:
@@ -1207,6 +1354,12 @@ class imap_client {
         }
     }
 
+    /**
+     * Get charset.
+     *
+     * @param object $structure
+     * @return string
+     */
     private function get_charset(object $structure): string {
         if (!empty($structure->parameters)) {
             foreach ($structure->parameters as $p) {
@@ -1218,8 +1371,17 @@ class imap_client {
         return 'UTF-8';
     }
 
+    /**
+     * Convert charset.
+     *
+     * @param string $text
+     * @param string $charset
+     * @return string
+     */
     private function convert_charset(string $text, string $charset): string {
-        if ($charset === 'UTF-8' || empty($charset)) return $text;
+        if ($charset === 'UTF-8' || empty($charset)) {
+            return $text;
+        }
         if (function_exists('mb_convert_encoding')) {
             return @mb_convert_encoding($text, 'UTF-8', $charset) ?: $text;
         }
@@ -1230,6 +1392,9 @@ class imap_client {
      * Sanitise HTML email body to prevent XSS.
      * Strips scripts, event handlers, and dangerous protocols.
      * Wraps result in a sandboxed container.
+     *
+     * @param string $html
+     * @return string
      */
     private function sanitise_html(string $html): string {
         // Remove <script> blocks.

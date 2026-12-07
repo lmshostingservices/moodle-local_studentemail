@@ -5,6 +5,14 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * cPanel API wrapper for local_studentemail.
@@ -66,15 +74,15 @@ class cpanel_api {
      *
      * @param string $localpart  The part before @  (e.g. "stu0001")
      * @param string $password   Plaintext password
-     * @param int    $quota_mb   Quota in MB (0 = unlimited)
+     * @param int    $quotamb   Quota in MB (0 = unlimited)
      * @return array ['success'=>bool, 'message'=>string, 'email'=>string]
      */
-    public function create_account(string $localpart, string $password, int $quota_mb = 1024): array {
+    public function create_account(string $localpart, string $password, int $quotamb = 1024): array {
         $params = [
             'email'    => $localpart,
             'domain'   => $this->domain,
             'password' => $password,
-            'quota'    => $quota_mb,
+            'quota'    => $quotamb,
         ];
 
         // Try UAPI first.
@@ -111,14 +119,14 @@ class cpanel_api {
      * Change the password of an existing email account.
      *
      * @param string $localpart
-     * @param string $new_password  Plaintext new password
+     * @param string $newpassword  Plaintext new password
      * @return array
      */
-    public function change_password(string $localpart, string $new_password): array {
+    public function change_password(string $localpart, string $newpassword): array {
         $params = [
             'email'    => $localpart,
             'domain'   => $this->domain,
-            'password' => $new_password,
+            'password' => $newpassword,
         ];
 
         // UAPI only — JSON API v2 does not support API-token auth on modern cPanel.
@@ -129,14 +137,14 @@ class cpanel_api {
      * Update the quota of an email account.
      *
      * @param string $localpart
-     * @param int    $quota_mb   0 = unlimited
+     * @param int    $quotamb   0 = unlimited
      * @return array
      */
-    public function set_quota(string $localpart, int $quota_mb): array {
+    public function set_quota(string $localpart, int $quotamb): array {
         $params = [
             'email'  => $localpart,
             'domain' => $this->domain,
-            'quota'  => $quota_mb,
+            'quota'  => $quotamb,
         ];
 
         $result = $this->uapi_call('Email', 'edit_pop_quota', $params);
@@ -173,72 +181,72 @@ class cpanel_api {
         $params = ['domain' => $this->domain, 'skip_main' => 1];
 
         // Try UAPI.
-        $uapi_raw = $this->uapi_call('Email', 'list_pops_with_disk', $params);
+        $uapiraw = $this->uapi_call('Email', 'list_pops_with_disk', $params);
 
         // Try JSON API v2 regardless (for comparison).
-        $jsonapi_raw = $this->jsonapi_call('Email', 'listpopswithdisk', $params);
+        $jsonapiraw = $this->jsonapi_call('Email', 'listpopswithdisk', $params);
 
         // Pick whichever succeeded.
         $accounts = [];
         $source = 'none';
-        if ($uapi_raw['success'] && !empty($uapi_raw['data'])) {
-            $accounts = (array)$uapi_raw['data'];
+        if ($uapiraw['success'] && !empty($uapiraw['data'])) {
+            $accounts = (array)$uapiraw['data'];
             $source = 'uapi';
-        } elseif ($jsonapi_raw['success'] && !empty($jsonapi_raw['data'])) {
-            $accounts = (array)$jsonapi_raw['data'];
+        } else if ($jsonapiraw['success'] && !empty($jsonapiraw['data'])) {
+            $accounts = (array)$jsonapiraw['data'];
             $source = 'jsonapi';
         }
 
         // Show first 5 raw account objects so we can see the field names.
-        $sample_raw = array_slice($accounts, 0, 5);
+        $sampleraw = array_slice($accounts, 0, 5);
 
         // Parse localparts the way import_existing does (both old and new logic).
         $parsed = [];
         foreach (array_slice($accounts, 0, 20) as $acct) {
             $acct = (array)$acct;
-            $login_raw  = $acct['login']  ?? '';
-            $email_raw  = $acct['email']  ?? '';
-            $user_raw   = $acct['user']   ?? ''; // Some versions use 'user'.
+            $loginraw  = $acct['login'] ?? '';
+            $emailraw  = $acct['email'] ?? '';
+            $userraw   = $acct['user'] ?? ''; // Some versions use 'user'.
 
             // Old logic (buggy if login = full email).
-            $old_localpart = strtolower(trim($login_raw));
+            $oldlocalpart = strtolower(trim($loginraw));
 
             // New logic: strip @domain from login if it looks like a full email.
-            $new_localpart = strtolower(trim($login_raw));
-            if (!empty($new_localpart) && strpos($new_localpart, '@') !== false) {
-                $new_localpart = substr($new_localpart, 0, strpos($new_localpart, '@'));
+            $newlocalpart = strtolower(trim($loginraw));
+            if (!empty($newlocalpart) && strpos($newlocalpart, '@') !== false) {
+                $newlocalpart = substr($newlocalpart, 0, strpos($newlocalpart, '@'));
             }
-            if (empty($new_localpart) && !empty($email_raw)) {
-                $new_localpart = substr(strtolower($email_raw), 0, strpos($email_raw . '@', '@'));
+            if (empty($newlocalpart) && !empty($emailraw)) {
+                $newlocalpart = substr(strtolower($emailraw), 0, strpos($emailraw . '@', '@'));
             }
-            if (empty($new_localpart) && !empty($user_raw)) {
-                $new_localpart = strtolower(trim($user_raw));
-                if (strpos($new_localpart, '@') !== false) {
-                    $new_localpart = substr($new_localpart, 0, strpos($new_localpart, '@'));
+            if (empty($newlocalpart) && !empty($userraw)) {
+                $newlocalpart = strtolower(trim($userraw));
+                if (strpos($newlocalpart, '@') !== false) {
+                    $newlocalpart = substr($newlocalpart, 0, strpos($newlocalpart, '@'));
                 }
             }
 
             $parsed[] = [
-                'login_raw'     => $login_raw,
-                'email_raw'     => $email_raw,
-                'user_raw'      => $user_raw,
-                'old_localpart' => $old_localpart,
-                'new_localpart' => $new_localpart,
+                'login_raw'     => $loginraw,
+                'email_raw'     => $emailraw,
+                'user_raw'      => $userraw,
+                'old_localpart' => $oldlocalpart,
+                'new_localpart' => $newlocalpart,
             ];
         }
 
         return [
             'success'          => true,
             'domain_config'    => $this->domain,
-            'uapi_success'     => $uapi_raw['success'],
-            'uapi_message'     => $uapi_raw['message'],
-            'uapi_count'       => is_array($uapi_raw['data']) ? count($uapi_raw['data']) : 0,
-            'jsonapi_success'  => $jsonapi_raw['success'],
-            'jsonapi_message'  => $jsonapi_raw['message'],
-            'jsonapi_count'    => is_array($jsonapi_raw['data']) ? count($jsonapi_raw['data']) : 0,
+            'uapi_success'     => $uapiraw['success'],
+            'uapi_message'     => $uapiraw['message'],
+            'uapi_count'       => is_array($uapiraw['data']) ? count($uapiraw['data']) : 0,
+            'jsonapi_success'  => $jsonapiraw['success'],
+            'jsonapi_message'  => $jsonapiraw['message'],
+            'jsonapi_count'    => is_array($jsonapiraw['data']) ? count($jsonapiraw['data']) : 0,
             'source_used'      => $source,
             'total_accounts'   => count($accounts),
-            'sample_raw_5'     => $sample_raw,
+            'sample_raw_5'     => $sampleraw,
             'parsed_20'        => $parsed,
         ];
     }
@@ -255,15 +263,19 @@ class cpanel_api {
         return $this->uapi_call('Email', 'list_pops', ['domain' => $this->domain]);
     }
 
-    // =========================================================================
     // Private: UAPI (preferred)
-    // =========================================================================
+    // =========================================================================.
 
     /**
      * Call the cPanel UAPI.
      *
      * URL: https://HOST:PORT/execute/MODULE/FUNCTION
      * Auth: Authorization: cpanel USERNAME:TOKEN
+     *
+     * @param string $module
+     * @param string $function
+     * @param array $params
+     * @return array
      */
     private function uapi_call(string $module, string $function, array $params = []): array {
         $url  = 'https://' . $this->host . ':' . $this->port . '/execute/' . $module . '/' . $function;
@@ -279,7 +291,11 @@ class cpanel_api {
         $httpcode = (int)($info['http_code'] ?? 0);
 
         if ($curl->errno !== 0) {
-            return ['success' => false, 'message' => 'UAPI connection error (cURL ' . $curl->errno . '): ' . $curl->error, 'data' => null];
+            return [
+                'success' => false,
+                'message' => 'UAPI connection error (cURL ' . $curl->errno . '): ' . $curl->error,
+                'data' => null,
+            ];
         }
 
         $json = json_decode($response, true);
@@ -297,15 +313,19 @@ class cpanel_api {
         return ['success' => true, 'message' => '', 'data' => $json['data'] ?? null];
     }
 
-    // =========================================================================
     // Private: JSON API v2 (fallback)
-    // =========================================================================
+    // =========================================================================.
 
     /**
      * Call the cPanel JSON API v2 (legacy XML API in JSON mode).
      *
      * URL: https://HOST:PORT/json-api/cpanel
      * Auth: Authorization: cpanel USERNAME:TOKEN
+     *
+     * @param string $module
+     * @param string $function
+     * @param array $params
+     * @return array
      */
     private function jsonapi_call(string $module, string $function, array $params = []): array {
         $url = 'https://' . $this->host . ':' . $this->port . '/json-api/cpanel';

@@ -30,7 +30,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_studentemail';
 $plugin->version   = 2026120700;
-$plugin->requires  = 2022041900; // Moodle 4.0+
+$plugin->requires  = 2022041900; // Moodle 4.0+.
 $plugin->supported = [400, 503]; // Moodle 4.0 to 5.3.
 $plugin->maturity  = MATURITY_STABLE;
 $plugin->release_prev = '1.5.39';

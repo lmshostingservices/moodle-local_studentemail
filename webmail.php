@@ -5,6 +5,14 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Student "My Email" portal page.
@@ -57,8 +65,8 @@ $PAGE->set_title(get_string('webmail_title', 'local_studentemail'));
 $PAGE->set_heading(get_string('webmail_title', 'local_studentemail'));
 $PAGE->set_pagelayout('standard');
 
-$webmail_url = get_config('local_studentemail', 'webmail_url');
-if (empty($webmail_url)) {
+$webmailurl = get_config('local_studentemail', 'webmail_url');
+if (empty($webmailurl)) {
     echo $OUTPUT->header();
     echo $OUTPUT->notification(get_string('webmail_notconfigured', 'local_studentemail'), 'error');
     echo $OUTPUT->footer();
@@ -69,268 +77,285 @@ $manager = new email_manager();
 $account = $manager->get_account_for_user($USER->id);
 
 echo $OUTPUT->header();
-?>
-<style>
-.sem-portal {
-    max-width: 520px;
-    margin: 3rem auto;
-    padding: 0 1rem;
-    text-align: center;
-}
-.sem-portal-icon {
-    width: 72px;
-    height: 72px;
-    background: #e8f0fe;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto 1.5rem;
-    font-size: 2rem;
-}
-.sem-portal h2 {
-    font-size: 1.5rem;
-    font-weight: 700;
-    margin: 0 0 .4rem;
-    color: #1e293b;
-}
-.sem-portal-sub {
-    color: #64748b;
-    font-size: .9rem;
-    margin: 0 0 2rem;
-}
-.sem-cred-card {
-    background: #fff;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 1.5rem;
-    text-align: left;
-    margin-bottom: 1.5rem;
-}
-.sem-cred-row {
-    margin-bottom: 1.2rem;
-}
-.sem-cred-row:last-child {
-    margin-bottom: 0;
-}
-.sem-cred-label {
-    font-size: .75rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: .07em;
-    color: #94a3b8;
-    margin-bottom: .35rem;
-}
-.sem-cred-value {
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 7px;
-    padding: .6rem .9rem;
-    font-family: 'Courier New', Courier, monospace;
-    font-size: .95rem;
-    color: #1e293b;
-    word-break: break-all;
-}
-.sem-cred-text {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.sem-copy-btn {
-    flex-shrink: 0;
-    background: none;
-    border: 1px solid #cbd5e1;
-    border-radius: 5px;
-    padding: .25rem .5rem;
-    cursor: pointer;
-    font-size: .75rem;
-    color: #64748b;
-    transition: background .15s, color .15s;
-}
-.sem-copy-btn:hover {
-    background: #e2e8f0;
-    color: #334155;
-}
-.sem-copy-btn.copied {
-    background: #dcfce7;
-    border-color: #86efac;
-    color: #15803d;
-}
-.sem-reveal-btn {
-    flex-shrink: 0;
-    background: none;
-    border: 1px solid #cbd5e1;
-    border-radius: 5px;
-    padding: .25rem .5rem;
-    cursor: pointer;
-    font-size: .75rem;
-    color: #64748b;
-    transition: background .15s;
-}
-.sem-reveal-btn:hover {
-    background: #e2e8f0;
-}
-.sem-open-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: .5rem;
-    background: #0066cc;
-    color: #fff;
-    border: none;
-    border-radius: 8px;
-    padding: .75rem 1.75rem;
-    font-size: 1rem;
-    font-weight: 600;
-    cursor: pointer;
-    text-decoration: none;
-    transition: background .15s;
-    width: 100%;
-    justify-content: center;
-    box-sizing: border-box;
-}
-.sem-open-btn:hover {
-    background: #0052a3;
-    color: #fff;
-    text-decoration: none;
-}
-.sem-hint {
-    margin-top: 1rem;
-    font-size: .8rem;
-    color: #94a3b8;
-    line-height: 1.5;
-}
-.sem-alert-box {
-    padding: 1.2rem;
-    border-radius: 8px;
-    margin-top: 1rem;
-    font-size: .9rem;
-}
-.sem-alert-suspended {
-    background: #ede9fe;
-    border: 1px solid #c4b5fd;
-    color: #6d28d9;
-}
-.sem-alert-archived {
-    background: #f1f5f9;
-    border: 1px solid #cbd5e1;
-    color: #475569;
-}
-.sem-alert-none {
-    background: #fef3c7;
-    border: 1px solid #fde68a;
-    color: #92400e;
-}
-</style>
+echo '<style>' . "\n";
+echo '.sem-portal {' . "\n";
+echo '    max-width: 520px;' . "\n";
+echo '    margin: 3rem auto;' . "\n";
+echo '    padding: 0 1rem;' . "\n";
+echo '    text-align: center;' . "\n";
+echo '}' . "\n";
+echo '.sem-portal-icon {' . "\n";
+echo '    width: 72px;' . "\n";
+echo '    height: 72px;' . "\n";
+echo '    background: #e8f0fe;' . "\n";
+echo '    border-radius: 50%;' . "\n";
+echo '    display: flex;' . "\n";
+echo '    align-items: center;' . "\n";
+echo '    justify-content: center;' . "\n";
+echo '    margin: 0 auto 1.5rem;' . "\n";
+echo '    font-size: 2rem;' . "\n";
+echo '}' . "\n";
+echo '.sem-portal h2 {' . "\n";
+echo '    font-size: 1.5rem;' . "\n";
+echo '    font-weight: 700;' . "\n";
+echo '    margin: 0 0 .4rem;' . "\n";
+echo '    color: #1e293b;' . "\n";
+echo '}' . "\n";
+echo '.sem-portal-sub {' . "\n";
+echo '    color: #64748b;' . "\n";
+echo '    font-size: .9rem;' . "\n";
+echo '    margin: 0 0 2rem;' . "\n";
+echo '}' . "\n";
+echo '.sem-cred-card {' . "\n";
+echo '    background: #fff;' . "\n";
+echo '    border: 1px solid #e2e8f0;' . "\n";
+echo '    border-radius: 12px;' . "\n";
+echo '    padding: 1.5rem;' . "\n";
+echo '    text-align: left;' . "\n";
+echo '    margin-bottom: 1.5rem;' . "\n";
+echo '}' . "\n";
+echo '.sem-cred-row {' . "\n";
+echo '    margin-bottom: 1.2rem;' . "\n";
+echo '}' . "\n";
+echo '.sem-cred-row:last-child {' . "\n";
+echo '    margin-bottom: 0;' . "\n";
+echo '}' . "\n";
+echo '.sem-cred-label {' . "\n";
+echo '    font-size: .75rem;' . "\n";
+echo '    font-weight: 600;' . "\n";
+echo '    text-transform: uppercase;' . "\n";
+echo '    letter-spacing: .07em;' . "\n";
+echo '    color: #94a3b8;' . "\n";
+echo '    margin-bottom: .35rem;' . "\n";
+echo '}' . "\n";
+echo '.sem-cred-value {' . "\n";
+echo '    display: flex;' . "\n";
+echo '    align-items: center;' . "\n";
+echo '    gap: .5rem;' . "\n";
+echo '    background: #f8fafc;' . "\n";
+echo '    border: 1px solid #e2e8f0;' . "\n";
+echo '    border-radius: 7px;' . "\n";
+echo '    padding: .6rem .9rem;' . "\n";
+echo '    font-family: \'Courier New\', Courier, monospace;' . "\n";
+echo '    font-size: .95rem;' . "\n";
+echo '    color: #1e293b;' . "\n";
+echo '    word-break: break-all;' . "\n";
+echo '}' . "\n";
+echo '.sem-cred-text {' . "\n";
+echo '    flex: 1;' . "\n";
+echo '    min-width: 0;' . "\n";
+echo '    overflow: hidden;' . "\n";
+echo '    text-overflow: ellipsis;' . "\n";
+echo '    white-space: nowrap;' . "\n";
+echo '}' . "\n";
+echo '.sem-copy-btn {' . "\n";
+echo '    flex-shrink: 0;' . "\n";
+echo '    background: none;' . "\n";
+echo '    border: 1px solid #cbd5e1;' . "\n";
+echo '    border-radius: 5px;' . "\n";
+echo '    padding: .25rem .5rem;' . "\n";
+echo '    cursor: pointer;' . "\n";
+echo '    font-size: .75rem;' . "\n";
+echo '    color: #64748b;' . "\n";
+echo '    transition: background .15s, color .15s;' . "\n";
+echo '}' . "\n";
+echo '.sem-copy-btn:hover {' . "\n";
+echo '    background: #e2e8f0;' . "\n";
+echo '    color: #334155;' . "\n";
+echo '}' . "\n";
+echo '.sem-copy-btn.copied {' . "\n";
+echo '    background: #dcfce7;' . "\n";
+echo '    border-color: #86efac;' . "\n";
+echo '    color: #15803d;' . "\n";
+echo '}' . "\n";
+echo '.sem-reveal-btn {' . "\n";
+echo '    flex-shrink: 0;' . "\n";
+echo '    background: none;' . "\n";
+echo '    border: 1px solid #cbd5e1;' . "\n";
+echo '    border-radius: 5px;' . "\n";
+echo '    padding: .25rem .5rem;' . "\n";
+echo '    cursor: pointer;' . "\n";
+echo '    font-size: .75rem;' . "\n";
+echo '    color: #64748b;' . "\n";
+echo '    transition: background .15s;' . "\n";
+echo '}' . "\n";
+echo '.sem-reveal-btn:hover {' . "\n";
+echo '    background: #e2e8f0;' . "\n";
+echo '}' . "\n";
+echo '.sem-open-btn {' . "\n";
+echo '    display: inline-flex;' . "\n";
+echo '    align-items: center;' . "\n";
+echo '    gap: .5rem;' . "\n";
+echo '    background: #0066cc;' . "\n";
+echo '    color: #fff;' . "\n";
+echo '    border: none;' . "\n";
+echo '    border-radius: 8px;' . "\n";
+echo '    padding: .75rem 1.75rem;' . "\n";
+echo '    font-size: 1rem;' . "\n";
+echo '    font-weight: 600;' . "\n";
+echo '    cursor: pointer;' . "\n";
+echo '    text-decoration: none;' . "\n";
+echo '    transition: background .15s;' . "\n";
+echo '    width: 100%;' . "\n";
+echo '    justify-content: center;' . "\n";
+echo '    box-sizing: border-box;' . "\n";
+echo '}' . "\n";
+echo '.sem-open-btn:hover {' . "\n";
+echo '    background: #0052a3;' . "\n";
+echo '    color: #fff;' . "\n";
+echo '    text-decoration: none;' . "\n";
+echo '}' . "\n";
+echo '.sem-hint {' . "\n";
+echo '    margin-top: 1rem;' . "\n";
+echo '    font-size: .8rem;' . "\n";
+echo '    color: #94a3b8;' . "\n";
+echo '    line-height: 1.5;' . "\n";
+echo '}' . "\n";
+echo '.sem-alert-box {' . "\n";
+echo '    padding: 1.2rem;' . "\n";
+echo '    border-radius: 8px;' . "\n";
+echo '    margin-top: 1rem;' . "\n";
+echo '    font-size: .9rem;' . "\n";
+echo '}' . "\n";
+echo '.sem-alert-suspended {' . "\n";
+echo '    background: #ede9fe;' . "\n";
+echo '    border: 1px solid #c4b5fd;' . "\n";
+echo '    color: #6d28d9;' . "\n";
+echo '}' . "\n";
+echo '.sem-alert-archived {' . "\n";
+echo '    background: #f1f5f9;' . "\n";
+echo '    border: 1px solid #cbd5e1;' . "\n";
+echo '    color: #475569;' . "\n";
+echo '}' . "\n";
+echo '.sem-alert-none {' . "\n";
+echo '    background: #fef3c7;' . "\n";
+echo '    border: 1px solid #fde68a;' . "\n";
+echo '    color: #92400e;' . "\n";
+echo '}' . "\n";
+echo '</style>' . "\n";
+echo '<div class="sem-portal">' . "\n";
+echo '  <div class="sem-portal-icon">&#9993;</div>' . "\n";
 
-<div class="sem-portal">
-  <div class="sem-portal-icon">&#9993;</div>
+if (!$account) {
+    echo '  <h2>';
 
-<?php if (!$account): ?>
-  <h2><?php echo get_string('webmail_title', 'local_studentemail'); ?></h2>
-  <div class="sem-alert-box sem-alert-none"><?php echo get_string('webmail_noaccount', 'local_studentemail'); ?></div>
+    echo get_string('webmail_title', 'local_studentemail');
+    echo '</h2>' . "\n";
+    echo '  <div class="sem-alert-box sem-alert-none">';
 
-<?php elseif ($account['status'] === 'suspended'): ?>
-  <h2><?php echo get_string('webmail_title', 'local_studentemail'); ?></h2>
-  <div class="sem-alert-box sem-alert-suspended"><?php echo get_string('webmail_suspended', 'local_studentemail'); ?></div>
+    echo get_string('webmail_noaccount', 'local_studentemail');
+    echo '</div>' . "\n";
+} else if ($account['status'] === 'suspended') {
+    echo '  <h2>';
 
-<?php elseif ($account['status'] === 'archived'): ?>
-  <h2><?php echo get_string('webmail_title', 'local_studentemail'); ?></h2>
-  <div class="sem-alert-box sem-alert-archived"><?php echo get_string('webmail_archived', 'local_studentemail'); ?></div>
+    echo get_string('webmail_title', 'local_studentemail');
+    echo '</h2>' . "\n";
+    echo '  <div class="sem-alert-box sem-alert-suspended">';
 
-<?php else:
-  $email    = $account['email'];
-  $password = $account['password'];
-  $webmail  = rtrim($webmail_url, '/') . '/';
-?>
-  <h2><?php echo get_string('webmail_title', 'local_studentemail'); ?></h2>
-  <p class="sem-portal-sub">Use these credentials to log in to your college email inbox.</p>
+    echo get_string('webmail_suspended', 'local_studentemail');
+    echo '</div>' . "\n";
+} else if ($account['status'] === 'archived') {
+    echo '  <h2>';
 
-  <div class="sem-cred-card">
-    <div class="sem-cred-row">
-      <div class="sem-cred-label">Email address</div>
-      <div class="sem-cred-value">
-        <span class="sem-cred-text" id="email-text"><?php echo s($email); ?></span>
-        <button class="sem-copy-btn" onclick="copyText('email-text', this)" title="Copy email">Copy</button>
-      </div>
-    </div>
-    <div class="sem-cred-row">
-      <div class="sem-cred-label">Password</div>
-      <div class="sem-cred-value">
-        <span class="sem-cred-text" id="pass-text" data-real="<?php echo s($password); ?>" style="letter-spacing:.15em;">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</span>
-        <button class="sem-reveal-btn" id="reveal-btn" onclick="toggleReveal()" title="Show/hide password">Show</button>
-        <button class="sem-copy-btn" onclick="copyReal('pass-text', this)" title="Copy password">Copy</button>
-      </div>
-    </div>
-  </div>
+    echo get_string('webmail_title', 'local_studentemail');
+    echo '</h2>' . "\n";
+    echo '  <div class="sem-alert-box sem-alert-archived">';
 
-  <a href="<?php echo s($webmail); ?>" target="_blank" class="sem-open-btn">
-    &#128274;&nbsp; Open Webmail &rarr;
-  </a>
+    echo get_string('webmail_archived', 'local_studentemail');
+    echo '</div>' . "\n";
+} else {
+    $email    = $account['email'];
+    $password = $account['password'];
+    $webmail  = rtrim($webmailurl, '/') . '/';
+    echo '  <h2>';
 
-  <p class="sem-hint">
-    A new tab will open with the Roundcube webmail login page.<br>
-    Enter the email address and password shown above to sign in.
-  </p>
+    echo get_string('webmail_title', 'local_studentemail');
+    echo '</h2>' . "\n";
+    echo '  <p class="sem-portal-sub">Use these credentials to log in to your college email inbox.</p>' . "\n";
+    echo '  <div class="sem-cred-card">' . "\n";
+    echo '    <div class="sem-cred-row">' . "\n";
+    echo '      <div class="sem-cred-label">Email address</div>' . "\n";
+    echo '      <div class="sem-cred-value">' . "\n";
+    echo '        <span class="sem-cred-text" id="email-text">';
 
-  <script>
-  (function () {
-    var revealed = false;
+    echo s($email);
+    echo '</span>' . "\n";
+    echo '        <button class="sem-copy-btn" onclick="copyText(\'email-text\', this)" title="Copy email">Copy</button>' . "\n";
+    echo '      </div>' . "\n";
+    echo '    </div>' . "\n";
+    echo '    <div class="sem-cred-row">' . "\n";
+    echo '      <div class="sem-cred-label">Password</div>' . "\n";
+    echo '      <div class="sem-cred-value">' . "\n";
+    echo '        <span class="sem-cred-text" id="pass-text" data-real="';
 
-    window.toggleReveal = function () {
-      var el  = document.getElementById('pass-text');
-      var btn = document.getElementById('reveal-btn');
-      revealed = !revealed;
-      if (revealed) {
-        el.textContent = el.dataset.real;
-        el.style.letterSpacing = 'normal';
-        btn.textContent = 'Hide';
-      } else {
-        el.textContent = '\u2022'.repeat(12);
-        el.style.letterSpacing = '.15em';
-        btn.textContent = 'Show';
-      }
-    };
+    echo s($password);
+    echo '" style="letter-spacing:.15em;">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</span>' . "\n";
+    echo '        <button class="sem-reveal-btn" id="reveal-btn" onclick="toggleReveal()" title="Show/hide' .
+        ' password">Show</button>' . "\n";
+    echo '        <button class="sem-copy-btn" onclick="copyReal(\'pass-text\', this)" title="Copy password">Copy</button>' . "\n";
+    echo '      </div>' . "\n";
+    echo '    </div>' . "\n";
+    echo '  </div>' . "\n";
+    echo '  <a href="';
 
-    window.copyText = function (id, btn) {
-      var text = document.getElementById(id).textContent;
-      navigator.clipboard.writeText(text).then(function () {
-        btn.textContent = 'Copied!';
-        btn.classList.add('copied');
-        setTimeout(function () { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
-      }).catch(function () {
-        fallbackCopy(text);
-      });
-    };
+    echo s($webmail);
+    echo '" target="_blank" class="sem-open-btn">' . "\n";
+    echo '    &#128274;&nbsp; Open Webmail &rarr;' . "\n";
+    echo '  </a>' . "\n";
+    echo '  <p class="sem-hint">' . "\n";
+    echo '    A new tab will open with the Roundcube webmail login page.<br>' . "\n";
+    echo '    Enter the email address and password shown above to sign in.' . "\n";
+    echo '  </p>' . "\n";
+    echo '  <script>' . "\n";
+    echo '  (function () {' . "\n";
+    echo '    var revealed = false;' . "\n";
+    echo '    window.toggleReveal = function () {' . "\n";
+    echo '      var el  = document.getElementById(\'pass-text\');' . "\n";
+    echo '      var btn = document.getElementById(\'reveal-btn\');' . "\n";
+    echo '      revealed = !revealed;' . "\n";
+    echo '      if (revealed) {' . "\n";
+    echo '        el.textContent = el.dataset.real;' . "\n";
+    echo '        el.style.letterSpacing = \'normal\';' . "\n";
+    echo '        btn.textContent = \'Hide\';' . "\n";
+    echo '      } else {' . "\n";
+    echo '        el.textContent = \'\\u2022\'.repeat(12);' . "\n";
+    echo '        el.style.letterSpacing = \'.15em\';' . "\n";
+    echo '        btn.textContent = \'Show\';' . "\n";
+    echo '      }' . "\n";
+    echo '    };' . "\n";
+    echo '    window.copyText = function (id, btn) {' . "\n";
+    echo '      var text = document.getElementById(id).textContent;' . "\n";
+    echo '      navigator.clipboard.writeText(text).then(function () {' . "\n";
+    echo '        btn.textContent = \'Copied!\';' . "\n";
+    echo '        btn.classList.add(\'copied\');' . "\n";
+    echo '        setTimeout(function () { btn.textContent = \'Copy\'; btn.classList.remove(\'copied\'); }, 2000);' . "\n";
+    echo '      }).catch(function () {' . "\n";
+    echo '        fallbackCopy(text);' . "\n";
+    echo '      });' . "\n";
+    echo '    };' . "\n";
+    echo '    window.copyReal = function (id, btn) {' . "\n";
+    echo '      var text = document.getElementById(id).dataset.real;' . "\n";
+    echo '      navigator.clipboard.writeText(text).then(function () {' . "\n";
+    echo '        btn.textContent = \'Copied!\';' . "\n";
+    echo '        btn.classList.add(\'copied\');' . "\n";
+    echo '        setTimeout(function () { btn.textContent = \'Copy\'; btn.classList.remove(\'copied\'); }, 2000);' . "\n";
+    echo '      }).catch(function () {' . "\n";
+    echo '        fallbackCopy(text);' . "\n";
+    echo '      });' . "\n";
+    echo '    };' . "\n";
+    echo '    function fallbackCopy(text) {' . "\n";
+    echo '      var ta = document.createElement(\'textarea\');' . "\n";
+    echo '      ta.value = text;' . "\n";
+    echo '      ta.style.position = \'fixed\';' . "\n";
+    echo '      ta.style.opacity = \'0\';' . "\n";
+    echo '      document.body.appendChild(ta);' . "\n";
+    echo '      ta.select();' . "\n";
+    echo '      document.execCommand(\'copy\');' . "\n";
+    echo '      document.body.removeChild(ta);' . "\n";
+    echo '    }' . "\n";
+    echo '  })();' . "\n";
+    echo '  </script>' . "\n";
+}
+echo '</div>' . "\n";
 
-    window.copyReal = function (id, btn) {
-      var text = document.getElementById(id).dataset.real;
-      navigator.clipboard.writeText(text).then(function () {
-        btn.textContent = 'Copied!';
-        btn.classList.add('copied');
-        setTimeout(function () { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
-      }).catch(function () {
-        fallbackCopy(text);
-      });
-    };
-
-    function fallbackCopy(text) {
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-    }
-  })();
-  </script>
-<?php endif; ?>
-</div>
-
-<?php echo $OUTPUT->footer(); ?>
+echo $OUTPUT->footer();
