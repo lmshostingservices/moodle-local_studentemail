@@ -21,7 +21,7 @@
  * email account.
  *
  * @package    local_studentemail
- * @copyright  2026 AI Grader
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -50,7 +50,7 @@ function local_studentemail_extend_navigation(\global_navigation $nav): void {
 
     // Point to native mailbox if enabled, otherwise fall back to credential page.
     $mailboxenabled = get_config('local_studentemail', 'mailbox_enabled');
-    if (!empty($mailboxenabled)) {
+    if (!empty($mailboxenabled) || \local_studentemail\local\demo_server::is_enabled()) {
         $myemailurl = new moodle_url('/local/studentemail/mailbox.php');
     } else {
         $webmailurl = get_config('local_studentemail', 'webmail_url');
@@ -82,4 +82,12 @@ function local_studentemail_extend_navigation(\global_navigation $nav): void {
  */
 function local_studentemail_extend_navigation_frontpage(\navigation_node $nav): void {
     // Intentionally empty — handled by extend_navigation above.
+}
+
+/**
+ * Called when the demo mode setting is saved: fills in a demo mail domain
+ * when the site has none, so accounts can be created straight away.
+ */
+function local_studentemail_demo_mode_updated(): void {
+    \local_studentemail\local\demo_server::prepare_site();
 }

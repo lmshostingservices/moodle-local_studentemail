@@ -18,7 +18,7 @@
  * Language strings for local_studentemail.
  *
  * @package    local_studentemail
- * @copyright  2026 AI Grader
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -63,6 +63,31 @@ $string['cpanel_username'] = 'cPanel Username';
 $string['cpanel_username_desc'] = 'The cPanel account username that owns the email domain.';
 $string['dashboard'] = 'Dashboard';
 $string['dashboard_subtitle'] = 'Manage student email accounts provisioned on cPanel';
+$string['demo_banner_admin'] = '<strong>Demo mode is on.</strong> Mailboxes are created on the built-in demo mail server for the domain <code>{$a->domain}</code>, not on cPanel, and no email leaves this site. Create an email for a student below, then sign in as that student and open <em>My Email</em>. Turn demo mode off in <a href="{$a->settings}">Settings</a> before connecting a real cPanel server.';
+$string['demo_banner_student'] = '<strong>Demo mode.</strong> This mailbox is on the site\'s built-in demo mail server. Messages to other student addresses on the demo domain are delivered to their mailbox; messages to any other address are only filed in Sent.';
+$string['demo_heading'] = 'Demo mode';
+$string['demo_heading_desc'] = 'Try the plugin without a cPanel server.';
+$string['demo_loginfailed'] = 'The demo mail server did not accept this mailbox\'s address or password. Reset the student\'s password on the dashboard, or create the email again while demo mode is on.';
+$string['demo_mode'] = 'Demo mode (no cPanel server needed)';
+$string['demo_mode_desc'] = 'When ticked, the plugin uses a built-in demo mail server stored in this Moodle site instead of cPanel, IMAP and SMTP. Creating, suspending and resetting mailboxes, the student mailbox (inbox, drafts, sent, search, stars, attachments) and the Student Email sign-in plugin all work, and students on the demo domain can email each other. No email leaves the site. The cPanel, IMAP and SMTP settings below are ignored while demo mode is on. If no email domain is set, students.example.edu is used. Use it for evaluation and training only; untick it before connecting a real mail server. Demo mailboxes stay on the demo server and are not copied to cPanel.';
+$string['demo_noaccounts'] = 'No student email accounts yet. Create an email for a student first.';
+$string['demo_seed_from_library'] = 'Library';
+$string['demo_seed_from_services'] = 'Student Services';
+$string['demo_seed_from_trainer'] = 'Your trainer';
+$string['demo_seed_library_body'] = '<p>Hello,</p><p>The library is open late during assessment weeks. The opening hours are attached.</p><p>Library team</p>';
+$string['demo_seed_library_file'] = 'Library opening hours
+Monday to Thursday: 8:00 to 21:00
+Friday: 8:00 to 17:00
+Saturday: 10:00 to 14:00';
+$string['demo_seed_library_subject'] = 'Library opening hours';
+$string['demo_seed_trainer_body'] = '<p>Hi,</p><p>Please reply to this message from your new student email so I know it works.</p><p>Thanks!</p>';
+$string['demo_seed_trainer_subject'] = 'Please reply to confirm your student email';
+$string['demo_seed_welcome_body'] = '<p>Welcome to {$a->site}!</p><p>Your student email address is <strong>{$a->email}</strong>. Use it for all messages with your trainers and student services.</p><p>This is a demo mailbox: try writing, saving a draft, starring, searching and moving messages.</p>';
+$string['demo_seed_welcome_subject'] = 'Welcome to your student email';
+$string['demo_servername'] = 'Built-in demo mail server (demo mode)';
+$string['demo_testconnection'] = 'Demo mode is on: the built-in demo mail server is answering instead of cPanel.';
+$string['demo_testimap'] = 'Demo mode is on: signed in to this mailbox on the built-in demo mail server.';
+$string['demo_testsmtp'] = 'Demo mode is on: sending works through the built-in demo mail server. Mail only reaches demo mailboxes on this site.';
 $string['discard'] = 'Discard';
 $string['draft_discardconfirm'] = 'Discard this message? Any saved draft will be deleted.';
 $string['draft_editing'] = 'Editing draft. Changes are saved back to the Drafts folder.';
@@ -160,8 +185,20 @@ $string['privacy:metadata:cpanel:emailpassword'] = 'The mailbox password, sent t
 $string['privacy:metadata:cpanel:fullname'] = 'The full name of the user, sent as the display name of the mailbox and of outgoing messages.';
 $string['privacy:metadata:cpanel:messages'] = 'The content of messages the user reads, sends, or saves as drafts, including recipients, subjects, bodies and attachments.';
 $string['privacy:metadata:cpanel:quota'] = 'The mailbox storage quota requested for the account.';
+$string['privacy:metadata:demobox'] = 'Demo mode only: mailboxes on the built-in demo mail server.';
+$string['privacy:metadata:demobox:email'] = 'The mailbox address.';
+$string['privacy:metadata:demobox:passwordhash'] = 'A one-way hash of the mailbox password.';
+$string['privacy:metadata:demobox:timecreated'] = 'The time the demo mailbox was created.';
+$string['privacy:metadata:demomsg'] = 'Demo mode only: messages stored on the built-in demo mail server.';
+$string['privacy:metadata:demomsg:body'] = 'The message text.';
+$string['privacy:metadata:demomsg:mailbox'] = 'The mailbox the message is in.';
+$string['privacy:metadata:demomsg:recipients'] = 'The addresses the message was sent to.';
+$string['privacy:metadata:demomsg:sender'] = 'The address and name of the sender.';
+$string['privacy:metadata:demomsg:subject'] = 'The message subject.';
+$string['privacy:metadata:demomsg:timecreated'] = 'The time the message was filed.';
 $string['privacy:metadata:preference:signature'] = 'The email signature the user has saved for outgoing messages.';
 $string['privacy:path:account'] = 'Student email account';
+$string['privacy:path:demomail'] = 'Demo mailbox';
 $string['reply_all'] = 'Reply All';
 $string['restore'] = 'Restore';
 $string['savedraft'] = 'Save draft';
@@ -223,6 +260,7 @@ $string['success_password_reset'] = 'Password reset. New password sent to admin.
 $string['success_restored'] = 'Email account restored.';
 $string['success_suspended'] = 'Email account suspended.';
 $string['success_unlinked'] = 'Unlinked from {$a}. The mailbox and its mail are untouched on the server.';
+$string['unlock_required'] = 'Student Email Manager needs <strong>{$a} LMS Labs credits</strong> to activate. Visit <a href="https://lms-labs.com" target="_blank">lms-labs.com</a> to unlock this plugin. Demo mode works without unlocking.';
 $string['unstar_message'] = 'Remove star';
 $string['webmail_archived'] = 'Your email account has been archived. Please contact your college.';
 $string['webmail_noaccount'] = 'You do not have a college email account yet. Please contact your administrator.';

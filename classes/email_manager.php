@@ -18,7 +18,7 @@
  * Business logic for managing student email accounts.
  *
  * @package    local_studentemail
- * @copyright  2026 AI Grader
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -87,7 +87,7 @@ class email_manager {
             return ['success' => false, 'message' => get_string('error_already_exists', 'local_studentemail')];
         }
 
-        $domain = get_config('local_studentemail', 'email_domain');
+        $domain = \local_studentemail\local\demo_server::site_domain();
 
         // Before minting a new address, check whether this student already has a
         // mailbox on the mail server. Creating a second one silently splits the
@@ -433,7 +433,7 @@ class email_manager {
         // cPanel v136+: 'login' = full email (e.g. "aiop241102@aiopms.com.au")
         // Some versions: 'user' = localpart, 'domain' separate
         // We normalise all cases to extract just the localpart.
-        $domain     = strtolower(trim(get_config('local_studentemail', 'email_domain')));
+        $domain     = strtolower(trim(\local_studentemail\local\demo_server::site_domain()));
         $cpanelmap = [];
         foreach ($accounts as $acct) {
             $acct = (array)$acct;
@@ -843,8 +843,8 @@ class email_manager {
         $multirows = $DB->get_records_sql(
             "SELECT u.id AS userid, u.firstname, u.lastname, u.username,
                     COUNT(sea.id) AS record_count,
-                    GROUP_CONCAT(sea.email ORDER BY sea.id SEPARATOR ' | ') AS sem_emails,
-                    GROUP_CONCAT(sea.status ORDER BY sea.id SEPARATOR ' | ') AS sem_statuses
+                    " . $DB->sql_group_concat('sea.email', ' | ', 'sea.id') . " AS sem_emails,
+                    " . $DB->sql_group_concat('sea.status', ' | ', 'sea.id') . " AS sem_statuses
              FROM   {user} u
              JOIN   {local_studentemail_accounts} sea ON sea.userid = u.id
              WHERE  u.deleted = 0
@@ -907,7 +907,7 @@ class email_manager {
         // while the mailbox client signs in to the other, so the student
         // never sees their own mail.
         $splits = [];
-        $domain = strtolower(trim((string)get_config('local_studentemail', 'email_domain')));
+        $domain = strtolower(trim(\local_studentemail\local\demo_server::site_domain()));
         if ($domain !== '') {
             $splitsql = "SELECT sea.id,
                                 u.id AS userid,

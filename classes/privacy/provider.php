@@ -70,6 +70,29 @@ class provider implements
             'privacy:metadata:accounts'
         );
 
+        $collection->add_database_table(
+            'local_studentemail_demobox',
+            [
+                'email'        => 'privacy:metadata:demobox:email',
+                'passwordhash' => 'privacy:metadata:demobox:passwordhash',
+                'timecreated'  => 'privacy:metadata:demobox:timecreated',
+            ],
+            'privacy:metadata:demobox'
+        );
+
+        $collection->add_database_table(
+            'local_studentemail_demomsg',
+            [
+                'mailbox'     => 'privacy:metadata:demomsg:mailbox',
+                'sender'      => 'privacy:metadata:demomsg:sender',
+                'recipients'  => 'privacy:metadata:demomsg:recipients',
+                'subject'     => 'privacy:metadata:demomsg:subject',
+                'body'        => 'privacy:metadata:demomsg:body',
+                'timecreated' => 'privacy:metadata:demomsg:timecreated',
+            ],
+            'privacy:metadata:demomsg'
+        );
+
         $collection->add_user_preference(
             'local_studentemail_signature',
             'privacy:metadata:preference:signature'
@@ -167,6 +190,29 @@ class provider implements
                     [get_string('privacy:path:account', 'local_studentemail'), $record->id],
                     $data
                 );
+
+                // Messages in the user's mailbox on the built-in demo mail server.
+                if (!empty($record->email)) {
+                    $messages = $DB->get_records(
+                        'local_studentemail_demomsg',
+                        ['mailbox' => strtolower($record->email)],
+                        'timecreated ASC, id ASC'
+                    );
+                    foreach ($messages as $message) {
+                        writer::with_context($context)->export_data(
+                            [get_string('privacy:path:demomail', 'local_studentemail'), $message->folder, $message->id],
+                            (object)[
+                                'folder'      => $message->folder,
+                                'sender'      => trim($message->sendername . ' <' . $message->sender . '>'),
+                                'recipients'  => $message->recipients,
+                                'cc'          => $message->cc,
+                                'subject'     => $message->subject,
+                                'body'        => $message->body,
+                                'timecreated' => transform::datetime($message->timecreated),
+                            ]
+                        );
+                    }
+                }
             }
 
             writer::with_context($context)->export_user_preference(
@@ -191,7 +237,7 @@ class provider implements
             return;
         }
 
-        $DB->delete_records('local_studentemail_accounts', ['userid' => $context->instanceid]);
+        self::delete_user_records($context->instanceid);
         unset_user_preference('local_studentemail_signature', $context->instanceid);
     }
 
@@ -214,7 +260,7 @@ class provider implements
             if ($context->contextlevel != CONTEXT_USER || $context->instanceid != $userid) {
                 continue;
             }
-            $DB->delete_records('local_studentemail_accounts', ['userid' => $userid]);
+            self::delete_user_records($userid);
             unset_user_preference('local_studentemail_signature', $userid);
         }
     }
@@ -237,8 +283,25 @@ class provider implements
             if ($userid != $context->instanceid) {
                 continue;
             }
-            $DB->delete_records('local_studentemail_accounts', ['userid' => $userid]);
+            self::delete_user_records($userid);
             unset_user_preference('local_studentemail_signature', $userid);
         }
+    }
+
+    /**
+     * Delete a user's account records and their demo mailbox.
+     *
+     * @param int $userid
+     */
+    protected static function delete_user_records(int $userid): void {
+        global $DB;
+
+        foreach ($DB->get_records('local_studentemail_accounts', ['userid' => $userid]) as $account) {
+            if (!empty($account->email)) {
+                $DB->delete_records('local_studentemail_demomsg', ['mailbox' => strtolower($account->email)]);
+                $DB->delete_records('local_studentemail_demobox', ['email' => strtolower($account->email)]);
+            }
+        }
+        $DB->delete_records('local_studentemail_accounts', ['userid' => $userid]);
     }
 }

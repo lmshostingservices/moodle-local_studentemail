@@ -22,7 +22,7 @@
  * from local_studentemail config.
  *
  * @package    local_studentemail
- * @copyright  2026 AI Grader
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -67,6 +67,21 @@ class imap_client {
         $this->username = $email;
         $this->password = $password;
         $this->mailboxspec = $this->build_mailbox_spec('INBOX');
+    }
+
+    /**
+     * Mailbox client for an address: the built-in demo client when demo mode
+     * is on, otherwise a real IMAP/SMTP client.
+     *
+     * @param  string $email
+     * @param  string $password
+     * @return imap_client
+     */
+    public static function create(string $email, string $password): imap_client {
+        if (\local_studentemail\local\demo_server::is_enabled()) {
+            return new \local_studentemail\local\demo_imap_client($email, $password);
+        }
+        return new imap_client($email, $password);
     }
 
     /**

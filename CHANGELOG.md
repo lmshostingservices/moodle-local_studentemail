@@ -7,6 +7,15 @@ Entries below v1.5.35 are reconstructed from the release notes carried in
 versions and have deliberately not been invented; only dates stated in the
 source are shown.
 
+## [v1.5.42] - 2026-12-09
+
+### Added
+- **Demo mode.** A new setting, *Demo mode (no cPanel server needed)*, at the top of the plugin settings. When it is ticked the plugin uses a built-in demo mail server stored in the Moodle database instead of cPanel, IMAP and SMTP, so the whole plugin can be tried without a mail server: creating, suspending, restoring and resetting mailboxes, importing and linking, the dashboard's connection, SMTP and IMAP tests, and the student mailbox (inbox, drafts, sent, search, stars, moving, attachments). Students on the demo domain can email each other; mail to any other address is only filed in Sent and never leaves the site. Each new demo mailbox starts with three sample messages. If no email domain is set, `students.example.edu` is used. The Student Email sign-in plugin (`auth_studentemail` 1.3.9) also signs students in against the demo server. Demo mode needs neither the PHP imap extension nor an unlock, and makes no calls to lms-labs.com.
+- Two tables, `local_studentemail_demobox` and `local_studentemail_demomsg`, used only in demo mode, declared and exported/deleted in the privacy provider.
+
+### Changed
+- The unlock notice is now a language string and names LMS Labs credits instead of the old product name.
+
 ## [v1.5.41] - 2026-12-07
 
 ### Changed

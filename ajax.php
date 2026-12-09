@@ -34,7 +34,7 @@
  *   download_report      — not handled here; see dashboard.php download link
  *
  * @package    local_studentemail
- * @copyright  2026 AI Grader
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -60,6 +60,53 @@ header('Content-Type: application/json');
 $action = required_param('action', PARAM_ALPHANUMEXT);
 
 $manager = new email_manager();
+
+// Demo mode: the built-in demo mail server answers the SMTP and IMAP tests.
+if (\local_studentemail\local\demo_server::is_enabled() && in_array($action, ['test_smtp', 'test_imap', 'test_imap_student'])) {
+    if ($action === 'test_smtp') {
+        echo json_encode(['success' => true, 'message' => get_string('demo_testsmtp', 'local_studentemail')]);
+        exit;
+    }
+    if ($action === 'test_imap_student') {
+        $demoaccount = $DB->get_record('local_studentemail_accounts', ['userid' => required_param('userid', PARAM_INT)]);
+    } else {
+        $demoaccount = $DB->get_record_select('local_studentemail_accounts', "status = 'active'", [], '*', IGNORE_MULTIPLE);
+    }
+    if (!$demoaccount) {
+        echo json_encode(['success' => false, 'message' => get_string('demo_noaccounts', 'local_studentemail')]);
+        exit;
+    }
+    $demopass = $manager->decrypt_password((string)$demoaccount->emailpassword);
+    $democonnected = \local_studentemail\local\demo_server::check_password($demoaccount->email, $demopass);
+    $demofolders = [];
+    foreach (\local_studentemail\local\demo_server::folder_counts($demoaccount->email) as $folder => $count) {
+        $demofolders[] = ['folder' => $folder, 'count' => $count];
+    }
+    $demoprobe = [
+        'connected'   => $democonnected,
+        'error'       => $democonnected ? '' : get_string('demo_loginfailed', 'local_studentemail'),
+        'username'    => $demoaccount->email,
+        'spec'        => 'demo',
+        'inbox_count' => $demofolders[0]['count'],
+        'folders'     => $democonnected ? $demofolders : [],
+    ];
+    $demomessage = get_string($democonnected ? 'demo_testimap' : 'demo_loginfailed', 'local_studentemail');
+    echo json_encode([
+        'success'    => $democonnected,
+        'email'      => $demoaccount->email,
+        'imap_host'  => get_string('demo_servername', 'local_studentemail'),
+        'imap_port'  => '-',
+        'imap_flags' => '',
+        'strip_now'  => false,
+        'label_a'    => get_string('demo_servername', 'local_studentemail'),
+        'label_b'    => get_string('demo_servername', 'local_studentemail'),
+        'result_a'   => $demoprobe,
+        'result_b'   => $demoprobe,
+        'fix'        => $demomessage,
+        'message'    => $demomessage,
+    ]);
+    exit;
+}
 
 try {
     switch ($action) {
@@ -215,7 +262,7 @@ try {
 
             // SQL: emails already claimed by multiple userids (violates email_idx UNIQUE).
             $emaildups = $DB->get_records_sql(
-                "SELECT email, COUNT(*) AS cnt, GROUP_CONCAT(userid ORDER BY userid SEPARATOR ', ') AS userids
+                "SELECT email, COUNT(*) AS cnt, " . $DB->sql_group_concat('userid', ', ', 'userid') . " AS userids
                  FROM   {local_studentemail_accounts}
                  WHERE  email IS NOT NULL AND email != ''
                  GROUP BY email
@@ -224,19 +271,27 @@ try {
             $diag['sql_email_duplicates'] = array_values($emaildups);
 
             // SQL: Moodle users with identical firstname+lastname (same firstname.lastname candidate → collision risk).
-            $namedups = $DB->get_records_sql(
+            // A recordset: first names alone are not unique keys.
+            $namedupset = $DB->get_recordset_sql(
                 "SELECT u.firstname, u.lastname, COUNT(*) AS cnt,
-                        GROUP_CONCAT(u.id ORDER BY u.id SEPARATOR ', ') AS userids,
-                        GROUP_CONCAT(u.username ORDER BY u.id SEPARATOR ', ') AS usernames
+                        " . $DB->sql_group_concat('u.id', ', ', 'u.id') . " AS userids,
+                        " . $DB->sql_group_concat('u.username', ', ', 'u.id') . " AS usernames
                  FROM   {user} u
                  LEFT JOIN {local_studentemail_accounts} sea ON sea.userid = u.id
                  WHERE  u.deleted = 0 AND u.id > 1 AND sea.id IS NULL
                  GROUP BY u.firstname, u.lastname
                  HAVING COUNT(*) > 1
-                 ORDER BY cnt DESC
-                 LIMIT 20"
+                 ORDER BY COUNT(*) DESC",
+                [],
+                0,
+                20
             );
-            $diag['sql_name_duplicates'] = array_values($namedups);
+            $namedups = [];
+            foreach ($namedupset as $namedup) {
+                $namedups[] = $namedup;
+            }
+            $namedupset->close();
+            $diag['sql_name_duplicates'] = $namedups;
 
             // SQL: emails in local_studentemail_accounts that DO NOT exist in cPanel
             // (orphaned records — cPanel mailbox was deleted but plugin record remains).
@@ -262,7 +317,7 @@ try {
                 echo json_encode(['success' => false, 'message' => $dryresult['message']]);
                 break;
             }
-            $drydomain = strtolower(trim(get_config('local_studentemail', 'email_domain')));
+            $drydomain = strtolower(trim(\local_studentemail\local\demo_server::site_domain()));
             $drymap    = [];
             foreach (($dryresult['accounts'] ?? []) as $acct) {
                 $acct = (array)$acct;

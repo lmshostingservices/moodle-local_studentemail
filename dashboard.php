@@ -18,7 +18,7 @@
  * Student Email Manager — admin dashboard.
  *
  * @package    local_studentemail
- * @copyright  2026 AI Grader
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -299,6 +299,13 @@ echo '.sem-dq-loading { text-align: center; color: #64748b; padding: 2rem; font-
 echo '.sem-dq-divider { border: none; border-top: 2px solid #e2e8f0; margin: 1.25rem 0; }' . "\n";
 echo '</style>' . "\n";
 echo '<div class="sem-dashboard">' . "\n";
+
+if (\local_studentemail\local\demo_server::is_enabled()) {
+    echo $OUTPUT->notification(get_string('demo_banner_admin', 'local_studentemail', (object)[
+        'domain'   => \local_studentemail\local\demo_server::domain(),
+        'settings' => $settingsurl,
+    ]), 'info', false);
+}
 
 if (!$api->is_configured()) {
     echo '  <div class="sem-nocfg">' . "\n";

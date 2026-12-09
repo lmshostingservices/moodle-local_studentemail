@@ -22,7 +22,7 @@
  * when a connection error occurs.
  *
  * @package    local_studentemail
- * @copyright  2026 AI Grader
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -60,12 +60,18 @@ class cpanel_api {
         $this->username = get_config('local_studentemail', 'cpanel_username');
         $this->token    = get_config('local_studentemail', 'cpanel_token');
         $this->domain   = get_config('local_studentemail', 'email_domain');
+        if (\local_studentemail\local\demo_server::is_enabled()) {
+            $this->domain = \local_studentemail\local\demo_server::domain();
+        }
     }
 
     /**
      * Check whether the plugin has been configured.
      */
     public function is_configured(): bool {
+        if (\local_studentemail\local\demo_server::is_enabled()) {
+            return true;
+        }
         return !empty($this->host) && !empty($this->username) && !empty($this->token) && !empty($this->domain);
     }
 
@@ -257,6 +263,9 @@ class cpanel_api {
      * @return array
      */
     public function test_connection(): array {
+        if (\local_studentemail\local\demo_server::is_enabled()) {
+            return ['success' => true, 'message' => get_string('demo_testconnection', 'local_studentemail')];
+        }
         if (!$this->is_configured()) {
             return ['success' => false, 'message' => 'cPanel not configured.'];
         }
@@ -278,6 +287,9 @@ class cpanel_api {
      * @return array
      */
     private function uapi_call(string $module, string $function, array $params = []): array {
+        if (\local_studentemail\local\demo_server::is_enabled()) {
+            return \local_studentemail\local\demo_server::cpanel_call($function, $params);
+        }
         $url  = 'https://' . $this->host . ':' . $this->port . '/execute/' . $module . '/' . $function;
         $auth = 'cpanel ' . $this->username . ':' . $this->token;
 
@@ -328,6 +340,9 @@ class cpanel_api {
      * @return array
      */
     private function jsonapi_call(string $module, string $function, array $params = []): array {
+        if (\local_studentemail\local\demo_server::is_enabled()) {
+            return \local_studentemail\local\demo_server::cpanel_call($function, $params);
+        }
         $url = 'https://' . $this->host . ':' . $this->port . '/json-api/cpanel';
         $auth = 'cpanel ' . $this->username . ':' . $this->token;
 
