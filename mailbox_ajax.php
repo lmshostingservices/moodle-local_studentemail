@@ -36,7 +36,7 @@
  *   get_signature   — get student email signature from user preference (Phase 2)
  *
  * @package    local_studentemail
- * @copyright  2026 AI Grader
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -157,7 +157,7 @@ if (empty($email) || empty($password)) {
 }
 
 try {
-    $client = new imap_client($email, $password);
+    $client = imap_client::create($email, $password);
 
     switch ($action) {
         // -----------------------------------------------------------------------

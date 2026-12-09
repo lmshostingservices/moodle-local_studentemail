@@ -27,5 +27,46 @@
         <INDEX NAME="email_idx"   UNIQUE="true"  FIELDS="email"/>
       </INDEXES>
     </TABLE>
+    <TABLE NAME="local_studentemail_demobox" COMMENT="Demo mode only: mailboxes on the built-in demo mail server">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="email" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Mailbox address"/>
+        <FIELD NAME="passwordhash" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="password_hash() of the mailbox password"/>
+        <FIELD NAME="quota_mb" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Mailbox quota in MB"/>
+        <FIELD NAME="seeded" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 once the welcome messages have been added"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="email_idx" UNIQUE="true" FIELDS="email"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_studentemail_demomsg" COMMENT="Demo mode only: messages on the built-in demo mail server">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="mailbox" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Address of the mailbox holding the message"/>
+        <FIELD NAME="folder" TYPE="char" LENGTH="50" NOTNULL="true" DEFAULT="INBOX" SEQUENCE="false"/>
+        <FIELD NAME="sender" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Sender address"/>
+        <FIELD NAME="sendername" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Sender display name"/>
+        <FIELD NAME="recipients" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="To addresses, comma-separated"/>
+        <FIELD NAME="cc" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="CC addresses, comma-separated"/>
+        <FIELD NAME="subject" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="body" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="HTML body"/>
+        <FIELD NAME="attachments" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON list of attachments (filename, mime, base64 data)"/>
+        <FIELD NAME="draftid" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Compose draft id, Drafts folder only"/>
+        <FIELD NAME="seen" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="flagged" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="mailbox_folder_idx" UNIQUE="false" FIELDS="mailbox, folder"/>
+      </INDEXES>
+    </TABLE>
   </TABLES>
 </XMLDB>

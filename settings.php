@@ -21,7 +21,7 @@
  * AND the dashboard external page link.
  *
  * @package    local_studentemail
- * @copyright  2026 AI Grader
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -56,6 +56,21 @@ if ($hasaccess) {
     // Settings page (nested under same category)
     // -------------------------------------------------------------------------.
     $settings = new admin_settingpage('local_studentemail', get_string('settings_nav', 'local_studentemail'));
+
+    // Demo mode: a built-in demo mail server instead of cPanel, IMAP and SMTP.
+    $settings->add(new admin_setting_heading(
+        'local_studentemail/demo_heading',
+        get_string('demo_heading', 'local_studentemail'),
+        get_string('demo_heading_desc', 'local_studentemail')
+    ));
+    $demosetting = new admin_setting_configcheckbox(
+        'local_studentemail/demo_mode',
+        get_string('demo_mode', 'local_studentemail'),
+        get_string('demo_mode_desc', 'local_studentemail'),
+        0
+    );
+    $demosetting->set_updatedcallback('local_studentemail_demo_mode_updated');
+    $settings->add($demosetting);
 
     // CPanel Connection.
     $settings->add(new admin_setting_heading(

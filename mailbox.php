@@ -23,7 +23,7 @@
  * move-to-folder, star/flag messages, proper pagination with page counter.
  *
  * @package    local_studentemail
- * @copyright  2026 AI Grader
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -55,7 +55,8 @@ $studentname  = fullname($USER);
 
 // SMTP configured?
 $smtphost = trim(get_config('local_studentemail', 'smtp_host') ?? '');
-$cansend  = !empty($smtphost);
+$isdemo   = \local_studentemail\local\demo_server::is_enabled();
+$cansend  = !empty($smtphost) || $isdemo;
 
 // Load saved signature (stored in user preferences, max 2 KB).
 $studentsig = $hasaccount ? get_user_preferences('local_studentemail_signature', '') : '';
@@ -65,6 +66,10 @@ $ajaxurl = (new moodle_url('/local/studentemail/mailbox_ajax.php'))->out(false);
 $sesskey  = sesskey();
 
 echo $OUTPUT->header();
+
+if ($isdemo) {
+    echo $OUTPUT->notification(get_string('demo_banner_student', 'local_studentemail'), 'info', false);
+}
 
 if (!$hasaccount) {
     echo '  <div class="sem-no-account">' . "\n";

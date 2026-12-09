@@ -43,7 +43,7 @@
  *   point it at the cPanel server. This is a separate concern.
  *
  * @package    local_studentemail
- * @copyright  2026 AI Grader
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -64,6 +64,11 @@ $PAGE->set_url(new moodle_url('/local/studentemail/webmail.php'));
 $PAGE->set_title(get_string('webmail_title', 'local_studentemail'));
 $PAGE->set_heading(get_string('webmail_title', 'local_studentemail'));
 $PAGE->set_pagelayout('standard');
+
+if (\local_studentemail\local\demo_server::is_enabled()) {
+    // Demo mode has no webmail server: the built-in mailbox shows the demo mail.
+    redirect(new moodle_url('/local/studentemail/mailbox.php'));
+}
 
 $webmailurl = get_config('local_studentemail', 'webmail_url');
 if (empty($webmailurl)) {

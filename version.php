@@ -22,16 +22,16 @@
  * Roundcube webmail portal so students never need to visit cPanel.
  *
  * @package    local_studentemail
- * @copyright  2026 AI Grader
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_studentemail';
-$plugin->version   = 2026120700;
+$plugin->version   = 2026120900;
 $plugin->requires  = 2022041900; // Moodle 4.0+.
 $plugin->supported = [400, 503]; // Moodle 4.0 to 5.3.
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release_prev = '1.5.39';
-$plugin->release   = '1.5.41'; // Declares Moodle 5.3 support.
+$plugin->release_prev = '1.5.41';
+$plugin->release   = '1.5.42'; // Demo mode with a built-in demo mail server.
