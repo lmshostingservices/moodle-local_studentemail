@@ -186,7 +186,7 @@ class imap_client {
         );
 
         if (!$stream) {
-            $err = imap_last_error() ?: 'IMAP connection failed';
+            $err = imap_last_error() ?: get_string('error_imapconnect', 'local_studentemail');
             throw new \moodle_exception('error_imap_connect', 'local_studentemail', '', $err);
         }
         if ($this->stream) {
@@ -645,39 +645,19 @@ class imap_client {
             throw new \moodle_exception('error_nosmtp', 'local_studentemail');
         }
 
-        // Reset SMTP debug log for this send attempt.
-        $this->smtpdebuglog = '';
-        $dbg = function (string $line): void {
-            $this->smtpdebuglog .= '[' . date('H:i:s') . '] ' . $line . "\n";
-        };
-
-        $dbg("STEP 1 - send_message entered — host={$smtphost}:{$smtpport} enc={$smtpenc} from={$fromemail}" .
-            " user={$this->username}");
-
         $mail = new \moodle_phpmailer();
-        $dbg('STEP 2 - moodle_phpmailer created');
-
-        // Capture the full SMTP conversation so it can be returned in the JSON
-        // response and logged to the browser console via semDebug().
-        $mail->SMTPDebug   = 3;
-        $mail->Debugoutput = function (string $str, int $level) use ($dbg): void {
-            $dbg('SMTP> ' . trim($str));
-        };
+        $mail->SMTPDebug     = 0;
         $mail->Timeout       = 5;
         $mail->SMTPKeepAlive = false;
 
         $mail->isSMTP();
-        $dbg('STEP 3 - isSMTP() called');
 
         $mail->Host = $smtphost;
-        $dbg("STEP 4 - Host set: {$smtphost}");
 
         $mail->SMTPAuth = true;
         $mail->Username = $this->username;
-        $dbg("STEP 5 - Username set: {$this->username}");
 
         $mail->Password = $this->password;
-        $dbg('STEP 6 - Password set (length=' . strlen($this->password) . ')');
 
         $mail->Port = $smtpport;
 
@@ -724,28 +704,15 @@ class imap_client {
             $mail->addAttachment($att['tmp'], $att['name'], 'base64', $att['mime']);
         }
 
-        // Always disable SSL cert verification for SMTP.
-        // cPanel shared-hosting servers present a cert for their real hostname
-        // (e.g. syn04ce.syd5.hostyourservices.net) while being accessed via a
-        // custom domain (e.g. webmail.aioplms.com.au). PHP OpenSSL rejects the
-        // hostname mismatch, causing "SMTP connect() failed" with garbled TLS
-        // bytes in the error detail. This is standard practice for cPanel SMTP.
-        $mail->SMTPOptions = [
-            'ssl' => [
-                'verify_peer'       => false,
-                'verify_peer_name'  => false,
-                'allow_self_signed' => true,
-            ],
-        ];
-        $dbg('STEP 6b - SMTPOptions: SSL cert verification disabled (cPanel hostname-mismatch bypass)');
+        // Verify the SMTP server's certificate. A server with its own CA works
+        // when the administrator sets the trusted CA file setting.
+        $mail->SMTPOptions = \local_studentemail\cpanel_api::tls_stream_options();
 
-        $dbg('STEP 7 - About to call $mail->send()');
         try {
             $sendresult = $mail->send();
         } catch (\Throwable $phpmailerex) {
             // PHPMailer throws when $mail->exceptions = true.
             // Keep message ASCII-safe — SMTP log is returned separately via get_smtp_debug_log().
-            $dbg('STEP 7b - PHPMailer threw: ' . $phpmailerex->getMessage());
             throw new \Exception(
                 'PHPMailer exception: ' . $phpmailerex->getMessage()
                 . ' | ErrorInfo: ' . $mail->ErrorInfo,
@@ -753,8 +720,6 @@ class imap_client {
                 $phpmailerex
             );
         }
-        $dbg('STEP 8 - $mail->send() returned: '
-            . ($sendresult ? 'TRUE (delivered)' : 'FALSE — ErrorInfo: [' . $mail->ErrorInfo . ']'));
         if (!$sendresult) {
             // Keep message ASCII-safe — smtp_log in the JSON response carries the full conversation.
             throw new \Exception(
@@ -774,9 +739,9 @@ class imap_client {
         if (method_exists($mail, 'getSentMIMEMessage')) {
             try {
                 $this->lastsentmime = (string)$mail->getSentMIMEMessage();
-                $dbg('STEP 9 - captured sent MIME (' . strlen($this->lastsentmime) . ' bytes) for Sent-folder append');
             } catch (\Throwable $e) {
-                $dbg('STEP 9 - could not capture sent MIME: ' . $e->getMessage());
+                // No copy for the Sent folder; the message itself was sent.
+                $this->lastsentmime = '';
             }
         }
     }
@@ -1043,7 +1008,7 @@ class imap_client {
         if (!empty($errors)) {
             return implode(' | ', array_slice($errors, -3));
         }
-        return imap_last_error() ?: 'unknown IMAP error';
+        return imap_last_error() ?: get_string('error_imapconnect', 'local_studentemail');
     }
 
     /**
@@ -1404,33 +1369,12 @@ class imap_client {
     }
 
     /**
-     * Sanitise HTML email body to prevent XSS.
-     * Strips scripts, event handlers, and dangerous protocols.
-     * Wraps result in a sandboxed container.
+     * Clean an HTML email body with Moodle's HTML Purifier.
      *
      * @param string $html
      * @return string
      */
     private function sanitise_html(string $html): string {
-        // Remove <script> blocks.
-        $html = preg_replace('/<script\b[^>]*>.*?<\/script>/is', '', $html);
-        // Remove on* event attributes — quoted (double), quoted (single), and unquoted.
-        $html = preg_replace('/\s+on\w+\s*=\s*"[^"]*"/i', '', $html);
-        $html = preg_replace('/\s+on\w+\s*=\s*\'[^\']*\'/i', '', $html);
-        $html = preg_replace('/\s+on\w+\s*=\s*[^\s>]+/i', '', $html);
-        // Remove javascript: protocol from any link-bearing attribute.
-        $html = preg_replace(
-            '/(href|src|action|formaction)\s*=\s*["\']?\s*javascript:/i',
-            '$1="about:blank"',
-            $html
-        );
-        // Remove <meta>, <link>, and <base> tags.
-        $html = preg_replace('/<(meta|link|base)\b[^>]*>/i', '', $html);
-        // Remove <style> blocks (may contain expression() or behavior:).
-        $html = preg_replace('/<style\b[^>]*>.*?<\/style>/is', '', $html);
-        // Open all links in a new tab.
-        $html = preg_replace('/<a\s/i', '<a target="_blank" rel="noopener noreferrer" ', $html);
-
-        return $html;
+        return \local_studentemail\local\html_cleaner::clean($html);
     }
 }

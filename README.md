@@ -23,8 +23,47 @@ Mail is read over IMAP and sent over SMTP on your own server.
 Pair it with **auth_studentemail** so students can sign in to Moodle with
 their college email address and mailbox password.
 
-Requirements: Moodle 4.0 to 5.3, a cPanel account with an API token, and the
+Requirements: Moodle 4.2 to 5.3, a cPanel account with an API token, and the
 PHP `imap` extension for the mailbox (not needed in demo mode).
+
+## Activation and LMS Labs credits
+
+Each site activates the plugin once. Until then the dashboard and the plugin
+settings show a reminder; no feature is switched off and the plugin never
+spends credits by itself. Demo mode needs no activation and makes no calls to
+lms-labs.com.
+
+**Bought on the Moodle Marketplace?** The Marketplace purchase includes the
+activation. You do not pay again and no LMS Labs credits are used:
+
+1. At Marketplace checkout, enter your Moodle site's web address.
+2. Register that site at [lms-labs.com](https://lms-labs.com) with the same web
+   address. This gives you a Site ID and an API key.
+3. Enter them under *Site administration > Plugins > Local plugins > Student
+   Email Manager > Settings* (Activation section), or in LMS Labs Central Config.
+4. Open *Site administration > Plugins > Local plugins > Student Email Manager >
+   Activation* and press **Unlock**. LMS Labs recognises the purchase and
+   activates the plugin at no charge.
+
+If the purchase is not recognised (for example a different site address was
+entered at checkout), contact LMS Labs support with the Marketplace order details.
+
+**Without a Marketplace purchase**, the Activation page shows the one-time
+price in LMS Labs credits, read live from lms-labs.com. Credits are only spent
+when an administrator presses **Unlock** and then confirms that exact price.
+Checking access is free. The Student Email sign-in plugin (auth_studentemail)
+has its own activation and reuses this Site ID and API key.
+
+The only data sent to lms-labs.com is the Site ID, the API key and the site
+address. No student data leaves the site for activation.
+
+## External services
+
+The dashboard and the mailbox use these Moodle external functions (AJAX only):
+`local_studentemail_admin_*` (needs `local/studentemail:manage`) and
+`local_studentemail_mailbox_*` (needs `local/studentemail:viewown`, and works
+only on the signed-in user's own mailbox). Sending a message with attachments
+uses `mailbox_ajax.php`, because files need a multipart upload.
 
 ## Demo mode (try it without a cPanel server)
 
@@ -82,8 +121,8 @@ Note: file attachments are not stored in drafts — attach files before sending.
 
 ### Troubleshooting
 
-Append results are written to `$CFG->dataroot/sem_send_debug.txt`
-(`sent-copy filed=yes|no` plus the IMAP error, when any).
+If a sent copy cannot be filed, the send still succeeds; turn on Moodle
+developer debugging to see the IMAP error.
 
 ## Licence
 

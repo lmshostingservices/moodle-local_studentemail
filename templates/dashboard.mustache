@@ -1,0 +1,159 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_studentemail/dashboard
+
+    Admin dashboard of Student Email Manager. Behaviour is in local_studentemail/dashboard.
+
+    Example context (json):
+    {
+        "configured": true,
+        "showimportnotice": false,
+        "settingsurl": "https://example.com/admin/settings.php?section=local_studentemail",
+        "downloadurl": "https://example.com/local/studentemail/dashboard.php?download=1",
+        "webmailurl": "",
+        "stats": [{"key": "total", "value": 10, "label": "Total students", "tip": "All active Moodle users."}]
+    }
+}}
+<div class="sem-dashboard" id="sem-dashboard" data-webmail="{{webmailurl}}">
+    {{^configured}}
+        <div class="sem-nocfg">{{#str}} dash_nocfg, local_studentemail, {{settingsurl}} {{/str}}</div>
+    {{/configured}}
+    {{#showimportnotice}}
+        <div class="sem-notice sem-notice-import">{{#str}} dash_importnotice, local_studentemail {{/str}}</div>
+    {{/showimportnotice}}
+    <div class="sem-header">
+        <div>
+            <h2>{{#str}} dashboard, local_studentemail {{/str}}</h2>
+            <p class="sem-header-subtitle">{{#str}} dashboard_subtitle, local_studentemail {{/str}}</p>
+        </div>
+        <div class="sem-header-actions">
+            <button type="button" class="btn-bulk-outline" data-sem-action="openDataQuality" title="{{#str}} dash_dq_tip, local_studentemail {{/str}}">{{#str}} dash_dq, local_studentemail {{/str}}</button>
+            <a href="{{settingsurl}}" class="btn-bulk-outline sem-btn-link">{{#str}} settings, core {{/str}}</a>
+            <a href="{{downloadurl}}" class="btn-bulk sem-btn-link">{{#str}} action_download_report, local_studentemail {{/str}}</a>
+        </div>
+    </div>
+    <div class="sem-modal-overlay" id="sem-dq-overlay" data-sem-action="closeDataQualityBackdrop">
+        <div class="sem-modal" role="dialog" aria-labelledby="sem-dq-title">
+            <div class="sem-modal-head">
+                <h3 id="sem-dq-title">{{#str}} dash_dq, local_studentemail {{/str}}</h3>
+                <button type="button" class="sem-modal-close" data-sem-action="closeDataQuality" title="{{#str}} closebuttontitle, core {{/str}}">&times;</button>
+            </div>
+            <div class="sem-modal-body" id="sem-dq-body">
+                <div class="sem-dq-loading">{{#str}} dash_dq_running, local_studentemail {{/str}}</div>
+            </div>
+        </div>
+    </div>
+    <div class="sem-stats" id="sem-stats">
+        {{#stats}}
+            <div class="sem-stat stat-{{key}}" data-filter="{{filter}}" data-sem-action="setFilter" data-sem-arg="{{filter}}" data-tip="{{tip}}" role="button" tabindex="0">
+                <div class="sem-stat-value" id="stat-{{key}}">{{value}}</div>
+                <div class="sem-stat-label">{{label}}</div>
+            </div>
+        {{/stats}}
+    </div>
+    <div id="sem-alert" class="sem-alert-area" hidden></div>
+    <div class="sem-instructions">
+        <div class="sem-instructions-header" data-sem-action="toggleInstructions" role="button" tabindex="0">
+            <span class="sem-instructions-icon">&#9432;</span>
+            <span class="sem-instructions-title">{{#str}} dash_help_title, local_studentemail {{/str}}</span>
+            <span class="sem-instructions-chevron"></span>
+        </div>
+        <div class="sem-instructions-body">
+            <div class="sem-instr-cols">
+                <div class="sem-instr-col">
+                    <div class="sem-instr-step">
+                        <div class="sem-instr-step-badge">1</div>
+                        <div class="sem-instr-step-body">
+                            <p class="sem-instr-step-title">{{#str}} dash_help1_title, local_studentemail {{/str}}</p>
+                            <p class="sem-instr-step-text">{{#str}} dash_help1, local_studentemail {{/str}}</p>
+                        </div>
+                    </div>
+                    <div class="sem-instr-step">
+                        <div class="sem-instr-step-badge">2</div>
+                        <div class="sem-instr-step-body">
+                            <p class="sem-instr-step-title">{{#str}} dash_help2_title, local_studentemail {{/str}}</p>
+                            <p class="sem-instr-step-text">{{#str}} dash_help2, local_studentemail {{/str}}</p>
+                            <div class="sem-instr-warn">
+                                <span class="sem-instr-warn-icon">&#9888;</span>
+                                <span>{{#str}} dash_help2_warn, local_studentemail {{/str}}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="sem-instr-col">
+                    <div class="sem-instr-step">
+                        <div class="sem-instr-step-badge">3</div>
+                        <div class="sem-instr-step-body">
+                            <p class="sem-instr-step-title">{{#str}} dash_help3_title, local_studentemail {{/str}}</p>
+                            <p class="sem-instr-step-text">{{#str}} dash_help3, local_studentemail {{/str}}</p>
+                        </div>
+                    </div>
+                    <div class="sem-instr-step">
+                        <div class="sem-instr-step-badge">4</div>
+                        <div class="sem-instr-step-body">
+                            <p class="sem-instr-step-title">{{#str}} dash_help4_title, local_studentemail {{/str}}</p>
+                            <p class="sem-instr-step-text">{{#str}} dash_help4, local_studentemail {{/str}}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="sem-toolbar">
+        <input type="text" id="sem-search" class="sem-search" placeholder="{{#str}} search_placeholder, local_studentemail {{/str}}" aria-label="{{#str}} search, local_studentemail {{/str}}">
+        <select id="sem-filter-select" class="sem-filter-select" title="{{#str}} dash_filter_tip, local_studentemail {{/str}}" aria-label="{{#str}} dash_filter_tip, local_studentemail {{/str}}">
+            <option value="all">{{#str}} dash_filter_all, local_studentemail {{/str}}</option>
+            <option value="missing">{{#str}} status_none, local_studentemail {{/str}}</option>
+            <option value="active">{{#str}} status_active, local_studentemail {{/str}}</option>
+            <option value="suspended">{{#str}} status_suspended, local_studentemail {{/str}}</option>
+            <option value="archived">{{#str}} status_archived, local_studentemail {{/str}}</option>
+            <option value="error">{{#str}} status_error, local_studentemail {{/str}}</option>
+        </select>
+        <div class="sem-bulk-actions">
+            <button type="button" class="btn-bulk-import" data-sem-action="bulkImport" title="{{#str}} dash_import_tip, local_studentemail {{/str}}">{{#str}} dash_import, local_studentemail {{/str}}</button>
+            <button type="button" class="btn-bulk" data-sem-action="bulkAction" data-sem-arg="create_missing" title="{{#str}} dash_createmissing_tip, local_studentemail {{/str}}">{{#str}} dash_createmissing, local_studentemail {{/str}}</button>
+            <button type="button" class="btn-bulk-outline" data-sem-action="bulkAction" data-sem-arg="suspend_leavers" title="{{#str}} dash_suspendleavers_tip, local_studentemail {{/str}}">{{#str}} dash_suspendleavers, local_studentemail {{/str}}</button>
+            <button type="button" class="btn-bulk" data-sem-action="fixMissingPasswords" title="{{#str}} dash_fixpasswords_tip, local_studentemail {{/str}}">{{#str}} dash_fixpasswords, local_studentemail {{/str}}</button>
+            <button type="button" class="btn-bulk" data-sem-action="resetAllPasswords" title="{{#str}} dash_resetall_tip, local_studentemail {{/str}}">{{#str}} dash_resetall, local_studentemail {{/str}}</button>
+            <button type="button" class="btn-bulk-outline" data-sem-action="testConnection">{{#str}} dash_testcpanel, local_studentemail {{/str}}</button>
+            <button type="button" class="btn-bulk-outline" data-sem-action="testImap">{{#str}} dash_testimap, local_studentemail {{/str}}</button>
+            <button type="button" class="btn-bulk-outline" data-sem-action="testSmtp">{{#str}} dash_testsmtp, local_studentemail {{/str}}</button>
+        </div>
+    </div>
+    <div class="sem-table-wrap">
+        <table class="sem-table">
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}} col_student, local_studentemail {{/str}}</th>
+                    <th scope="col">{{#str}} col_email, local_studentemail {{/str}} <small>{{#str}} dash_col_email_help, local_studentemail {{/str}}</small></th>
+                    <th scope="col">{{#str}} col_status, local_studentemail {{/str}} <small>{{#str}} dash_col_status_help, local_studentemail {{/str}}</small></th>
+                    <th scope="col">{{#str}} col_created, local_studentemail {{/str}} <small>{{#str}} dash_col_created_help, local_studentemail {{/str}}</small></th>
+                    <th scope="col">{{#str}} col_actions, local_studentemail {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody id="sem-tbody">
+                <tr><td colspan="5" class="sem-loading">{{#str}} loading, core {{/str}}</td></tr>
+            </tbody>
+        </table>
+        <div class="sem-pagination">
+            <span class="sem-page-info" id="sem-page-info"></span>
+            <button type="button" class="btn-bulk-outline" id="btn-prev" data-sem-action="changePage" data-sem-arg="-1">&#8592; {{#str}} previous, local_studentemail {{/str}}</button>
+            <button type="button" class="btn-bulk-outline" id="btn-next" data-sem-action="changePage" data-sem-arg="1">{{#str}} next, local_studentemail {{/str}} &#8594;</button>
+        </div>
+    </div>
+</div>

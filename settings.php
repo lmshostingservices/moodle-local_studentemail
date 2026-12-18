@@ -30,10 +30,14 @@ defined('MOODLE_INTERNAL') || die();
 $hasaccess = $hassiteconfig || has_capability('local/studentemail:manage', context_system::instance());
 
 if ($hasaccess) {
-    // Credit-unlock check — shows a warning notification in the admin UI.
-    if (!defined('DOING_AJAX')) {
-        require_once($CFG->dirroot . '/local/studentemail/classes/unlock_verifier.php');
-        \local_studentemail\unlock_verifier::check_and_notify();
+    // Activation notice on this plugin's own settings page only. It reads the
+    // stored state and makes no request to lms-labs.com.
+    if (
+        !\local_studentemail\unlock_verifier::is_unlocked()
+            && !\local_studentemail\local\demo_server::is_enabled()
+            && optional_param('section', '', PARAM_ALPHANUMEXT) === 'local_studentemail'
+    ) {
+        \local_studentemail\unlock_verifier::show_unlock_notice();
     }
 
     // -------------------------------------------------------------------------
@@ -52,10 +56,38 @@ if ($hasaccess) {
         'local/studentemail:manage'
     ));
 
+    // Activation page (Moodle Marketplace purchase or LMS Labs credits).
+    $ADMIN->add('local_studentemail_cat', new admin_externalpage(
+        'local_studentemail_unlock',
+        get_string('unlock_title', 'local_studentemail'),
+        new moodle_url('/local/studentemail/unlock.php'),
+        'moodle/site:config'
+    ));
+
     // -------------------------------------------------------------------------
     // Settings page (nested under same category)
     // -------------------------------------------------------------------------.
     $settings = new admin_settingpage('local_studentemail', get_string('settings_nav', 'local_studentemail'));
+
+    // LMS Labs activation: Site ID and API key (or LMS Labs Central Config).
+    $settings->add(new admin_setting_heading(
+        'local_studentemail/activation_heading',
+        get_string('activation_heading', 'local_studentemail'),
+        get_string('activation_heading_desc', 'local_studentemail', (new moodle_url('/local/studentemail/unlock.php'))->out(false))
+    ));
+    $settings->add(new admin_setting_configtext(
+        'local_studentemail/siteid',
+        get_string('siteid', 'local_studentemail'),
+        get_string('siteid_desc', 'local_studentemail'),
+        '',
+        PARAM_ALPHANUMEXT
+    ));
+    $settings->add(new admin_setting_configpasswordunmask(
+        'local_studentemail/apikey',
+        get_string('apikey', 'local_studentemail'),
+        get_string('apikey_desc', 'local_studentemail'),
+        ''
+    ));
 
     // Demo mode: a built-in demo mail server instead of cPanel, IMAP and SMTP.
     $settings->add(new admin_setting_heading(
@@ -108,6 +140,14 @@ if ($hasaccess) {
         get_string('cpanel_token', 'local_studentemail'),
         get_string('cpanel_token_desc', 'local_studentemail'),
         ''
+    ));
+
+    $settings->add(new admin_setting_configtext(
+        'local_studentemail/tls_cafile',
+        get_string('tls_cafile', 'local_studentemail'),
+        get_string('tls_cafile_desc', 'local_studentemail'),
+        '',
+        PARAM_PATH
     ));
 
     // Email Format.

@@ -89,24 +89,21 @@ class email_manager {
 
         $domain = \local_studentemail\local\demo_server::site_domain();
 
-        // Before minting a new address, check whether this student already has a
-        // mailbox on the mail server. Creating a second one silently splits the
-        // student in two: Moodle keeps mailing the address in their profile
-        // while the mailbox client signs in to the new one, so they never see
-        // their own mail.
+        // Before minting a new address, check whether a mailbox that may be this
+        // student's already exists on the mail server. It is never linked
+        // automatically: a name match does not prove who owns a mailbox, and
+        // linking resets its password and opens all of its mail. Nothing is
+        // created or changed; the caller gets the address so that an
+        // administrator can check it and link it on the dashboard.
         if (get_config('local_studentemail', 'prefer_existing_mailbox') !== '0') {
             $existingmailbox = $this->find_existing_mailbox($user, $domain);
             if ($existingmailbox !== '') {
-                $linked = $this->link_account($user->id, $existingmailbox);
-                if (!empty($linked['success'])) {
-                    $linked['message'] = get_string(
-                        'success_linked_existing',
-                        'local_studentemail',
-                        $existingmailbox
-                    );
-                    $linked['linked_existing'] = true;
-                }
-                return $linked;
+                return [
+                    'success'            => false,
+                    'needs_confirmation' => true,
+                    'existing_mailbox'   => $existingmailbox,
+                    'message'            => get_string('error_existingmailbox_confirm', 'local_studentemail', $existingmailbox),
+                ];
             }
         }
 
@@ -159,10 +156,10 @@ class email_manager {
         global $CFG, $SITE;
 
         if (empty($user->email)) {
-            return ['success' => false, 'message' => 'Student has no personal email address in Moodle to send credentials to.'];
+            return ['success' => false, 'message' => get_string('error_nopersonalemail', 'local_studentemail')];
         }
 
-        $sitename   = $SITE->fullname ?? 'Your College';
+        $sitename   = format_string($SITE->fullname);
         $loginurl   = $CFG->wwwroot . '/login/index.php';
         $subject     = get_string('welcome_email_subject', 'local_studentemail', $sitename);
 
@@ -185,9 +182,9 @@ class email_manager {
         $result      = email_to_user($user, $from, $subject, $bodyplain, $bodyhtml);
 
         if ($result) {
-            return ['success' => true, 'message' => 'Welcome email sent to ' . $user->email];
+            return ['success' => true, 'message' => get_string('welcome_sent', 'local_studentemail', s($user->email))];
         }
-        return ['success' => false, 'message' => 'email_to_user() returned false — check Moodle outgoing mail settings.'];
+        return ['success' => false, 'message' => get_string('error_welcomefailed', 'local_studentemail')];
     }
 
     /**
@@ -202,18 +199,17 @@ class email_manager {
 
         $account = $DB->get_record('local_studentemail_accounts', ['userid' => $userid]);
         if (!$account) {
-            return ['success' => false, 'message' => 'No provisioned email account found for this student.'];
+            return ['success' => false, 'message' => get_string('error_noaccountrecord', 'local_studentemail')];
         }
 
         $user = $DB->get_record('user', ['id' => $userid]);
         if (!$user) {
-            return ['success' => false, 'message' => 'User not found.'];
+            return ['success' => false, 'message' => get_string('invaliduser', 'error')];
         }
 
         $password = $this->decrypt_password($account->emailpassword);
         if (empty($password)) {
-            return ['success' => false, 'message' => 'Could not decrypt stored password. Try resetting the' .
-                ' password first (Reset PW), then resend.'];
+            return ['success' => false, 'message' => get_string('error_nodecrypt', 'local_studentemail')];
         }
 
         return $this->send_welcome_email($user, $account->email, $password);
@@ -384,7 +380,7 @@ class email_manager {
             'success' => true,
             'created' => $created,
             'errors'  => $errors,
-            'message' => "Created {$created} accounts. {$errors} errors.",
+            'message' => get_string('created_summary', 'local_studentemail', (object)['created' => $created, 'errors' => $errors]),
         ];
     }
 
@@ -415,7 +411,7 @@ class email_manager {
         if (!$cpanelresult['success']) {
             return [
                 'success' => false,
-                'message' => 'Could not fetch cPanel accounts: ' . $cpanelresult['message'],
+                'message' => get_string('error_cpanellist', 'local_studentemail', $cpanelresult['message']),
             ];
         }
 
@@ -423,7 +419,7 @@ class email_manager {
         if (empty($accounts)) {
             return [
                 'success' => true, 'imported' => 0, 'no_match' => 0,
-                'message' => 'No email accounts found in cPanel for the configured domain.',
+                'message' => get_string('error_cpanelempty', 'local_studentemail'),
             ];
         }
 
@@ -469,8 +465,7 @@ class email_manager {
         if (empty($cpanelmap)) {
             return [
                 'success' => false,
-                'message' => 'Could not parse cPanel account list — no localparts found. '
-                           . 'Run the Diagnose Import tool to inspect the raw cPanel response.',
+                'message' => get_string('error_cpanelparse', 'local_studentemail'),
             ];
         }
 
@@ -590,7 +585,7 @@ class email_manager {
                     $notes     = '';
                 } else {
                     // The cPanel reset failed — save the row but flag it so an admin can see.
-                    $notes = 'Imported — auto password reset failed: ' . $pwresult['message'] . '. Use Reset PW.';
+                    $notes = get_string('note_importresetfailed', 'local_studentemail', $pwresult['message']);
                 }
 
                 try {
@@ -624,12 +619,12 @@ class email_manager {
             }
         }
 
-        $msg = "Linked {$imported} existing cPanel accounts to Moodle users.";
+        $msg = get_string('import_summary', 'local_studentemail', $imported);
         if ($nomatch > 0) {
-            $msg .= " {$nomatch} had no matching cPanel account.";
+            $msg .= ' ' . get_string('import_nomatch', 'local_studentemail', $nomatch);
         }
         if ($skipped > 0) {
-            $msg .= " {$skipped} skipped (duplicate email — see Diagnose Import for details).";
+            $msg .= ' ' . get_string('import_skipped', 'local_studentemail', $skipped);
         }
 
         return [
@@ -657,7 +652,7 @@ class email_manager {
 
         $email = strtolower(trim($email));
         if (empty($email) || strpos($email, '@') === false) {
-            return ['success' => false, 'message' => 'Invalid email address.'];
+            return ['success' => false, 'message' => get_string('invalidemail')];
         }
 
         if (!$this->api->is_configured()) {
@@ -696,7 +691,7 @@ class email_manager {
         if ($pwresult['success']) {
             $storedpw = $newpassword;
         } else {
-            $notes = 'Manually linked — auto password reset failed: ' . $pwresult['message'] . '. Use Reset PW.';
+            $notes = get_string('note_linkresetfailed', 'local_studentemail', $pwresult['message']);
         }
 
         $this->save_account_record(
@@ -716,8 +711,8 @@ class email_manager {
         }
 
         $msg = $pwresult['success']
-            ? "Linked to existing account: {$email}. New password set and credentials emailed to student."
-            : "Linked to existing account: {$email}. Password reset failed — use Reset PW manually.";
+            ? get_string('linked_ok', 'local_studentemail', s($email))
+            : get_string('linked_resetfailed', 'local_studentemail', s($email));
 
         return [
             'success' => true,
@@ -778,7 +773,11 @@ class email_manager {
             }
         }
 
-        return ['success' => true, 'suspended' => $suspended, 'message' => "Suspended {$suspended} accounts."];
+        return [
+            'success' => true,
+            'suspended' => $suspended,
+            'message' => get_string('suspended_summary', 'local_studentemail', $suspended),
+        ];
     }
 
     // Data Quality Reports
@@ -1336,7 +1335,7 @@ class email_manager {
                 'local_studentemail',
                 '',
                 null,
-                'Could not acquire email numbering lock after 15 seconds.'
+                'Lock timeout after 15 seconds.'
             );
         }
         try {
@@ -1446,63 +1445,97 @@ class email_manager {
     }
 
     /**
-     * Encrypt a password with AES-256-CBC using a site-derived key.
+     * Encrypt a mailbox password for storage with Moodle's encryption API.
      *
-     * Stores as: "v2:" + base64( random_iv_16bytes + ciphertext )
-     * The random IV ensures identical passwords produce different ciphertext,
-     * preventing correlation across accounts.
+     * The key is the site key that \core\encryption keeps in moodledata, outside
+     * the database, so a copy of the database alone cannot be decrypted. Stored as "v3:" + the encryption API's output.
      *
      * @param string $password
      * @return string
      */
     public function encrypt_password(string $password): string {
-        $key = $this->derive_key();
-        $iv  = random_bytes(16); // Random IV — different every call.
-        $enc = openssl_encrypt($password, 'AES-256-CBC', $key, OPENSSL_RAW_DATA, $iv);
-        return 'v2:' . base64_encode($iv . $enc);
+        return 'v3:' . \core\encryption::encrypt($password);
     }
 
     /**
-     * Decrypt an AES-256-CBC encrypted password.
+     * Decrypt a stored mailbox password.
      *
-     * Supports both the current v2 format (random IV prefixed) and the
-     * legacy v1 format (static IV) for backwards compatibility.
+     * Reads the current v3 format (Moodle encryption API). The older v2/v1
+     * formats are only read so the upgrade step can re-encrypt them; nothing
+     * new is ever written in those formats.
      *
      * @param string $encrypted
      * @return string
      */
     public function decrypt_password(string $encrypted): string {
-        if (empty($encrypted)) {
+        if ($encrypted === '') {
             return '';
         }
-        $key = $this->derive_key();
+        if (strpos($encrypted, 'v3:') === 0) {
+            try {
+                return \core\encryption::decrypt(substr($encrypted, 3));
+            } catch (\Throwable $e) {
+                return '';
+            }
+        }
+        return $this->decrypt_legacy($encrypted);
+    }
 
-        // Version 2 format: "v2:" prefix + base64(16-byte IV + ciphertext).
+    /**
+     * Whether a stored value still uses a pre-1.6 format.
+     *
+     * @param string $encrypted
+     * @return bool
+     */
+    public function is_legacy_encryption(string $encrypted): bool {
+        return $encrypted !== '' && strpos($encrypted, 'v3:') !== 0;
+    }
+
+    /**
+     * Read a value stored by releases before 1.6 (key derived from site settings).
+     *
+     * @param string $encrypted
+     * @return string
+     */
+    private function decrypt_legacy(string $encrypted): string {
+        global $CFG;
+        $salt = $CFG->passwordsaltmain ?? $CFG->wwwroot;
+        $key = substr(hash('sha256', $salt . 'local_studentemail_key_v1'), 0, 32);
         if (strpos($encrypted, 'v2:') === 0) {
             $raw = base64_decode(substr($encrypted, 3));
             if (strlen($raw) > 16) {
-                $iv  = substr($raw, 0, 16);
-                $enc = substr($raw, 16);
-                $dec = openssl_decrypt($enc, 'AES-256-CBC', $key, OPENSSL_RAW_DATA, $iv);
-                if ($dec !== false) {
-                    return $dec;
-                }
+                $dec = openssl_decrypt(substr($raw, 16), 'AES-256-CBC', $key, OPENSSL_RAW_DATA, substr($raw, 0, 16));
+                return $dec !== false ? $dec : '';
             }
-            return ''; // Corrupted v2 blob.
+            return '';
         }
-
-        // Legacy v1 format: base64(openssl_encrypted) with static IV.
-        // Present only on sites that installed before this fix. Safe to keep.
         $ivlegacy = substr(hash('sha256', 'studentemail_iv_v1'), 0, 16);
         return openssl_decrypt(base64_decode($encrypted), 'AES-256-CBC', $key, 0, $ivlegacy) ?: '';
     }
 
     /**
-     * Derive a 32-byte AES key from the Moodle site secret.
+     * Re-encrypt every stored mailbox password with the encryption API.
+     *
+     * @return int number of passwords re-encrypted
      */
-    private function derive_key(): string {
-        global $CFG;
-        $salt = $CFG->passwordsaltmain ?? $CFG->wwwroot;
-        return substr(hash('sha256', $salt . 'local_studentemail_key_v1'), 0, 32);
+    public function reencrypt_legacy_passwords(): int {
+        global $DB;
+        $count = 0;
+        $rs = $DB->get_recordset_select('local_studentemail_accounts', "emailpassword <> ''", [], '', 'id, emailpassword');
+        foreach ($rs as $row) {
+            if (!$this->is_legacy_encryption((string)$row->emailpassword)) {
+                continue;
+            }
+            $plain = $this->decrypt_legacy((string)$row->emailpassword);
+            $DB->set_field(
+                'local_studentemail_accounts',
+                'emailpassword',
+                $plain !== '' ? $this->encrypt_password($plain) : '',
+                ['id' => $row->id]
+            );
+            $count++;
+        }
+        $rs->close();
+        return $count;
     }
 }

@@ -79,13 +79,11 @@ class observer {
     /**
      * Provision a mailbox for a user and send credentials when appropriate.
      *
-     * create_email() either creates a new mailbox (and returns its password) or
-     * links a mailbox that already exists on the server via link_account().
-     * link_account() resets that mailbox's password and sends the welcome email
-     * itself, and returns no password, so the observer must only send the
-     * welcome email for a newly created mailbox. Sending it again on the link
-     * path would duplicate the email — and, with no password in the result,
-     * raised a TypeError that surfaced on the admin "Add a new user" page.
+     * create_email() only ever creates a new mailbox. When a mailbox that may
+     * belong to the user already exists on the mail server it changes nothing
+     * and reports the address instead: automatic provisioning never links an
+     * existing mailbox, because a matching name does not prove ownership. An
+     * administrator links it from the dashboard after checking.
      *
      * @param \stdClass|false $user Moodle user record.
      */
@@ -103,12 +101,6 @@ class observer {
         $result  = $manager->create_email($user);
 
         if (empty($result['success'])) {
-            return;
-        }
-
-        // Linked to an existing mailbox: link_account() has already handled
-        // the password and the welcome email.
-        if (!empty($result['linked_existing'])) {
             return;
         }
 
@@ -138,7 +130,6 @@ class observer {
             $message = 'local_studentemail observer ' . $handler . ' failed: '
                 . get_class($e) . ': ' . $e->getMessage()
                 . ' in ' . $e->getFile() . ':' . $e->getLine();
-            debugging($message, DEBUG_DEVELOPER);
             debugging($message, DEBUG_DEVELOPER);
         }
     }

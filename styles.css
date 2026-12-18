@@ -1,0 +1,2193 @@
+
+#page-admin-local-studentemail-dashboard .sem-dashboard {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 1rem 2rem;
+}/* Header */
+
+#page-admin-local-studentemail-dashboard .sem-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+#page-admin-local-studentemail-dashboard .sem-header h2 {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 700;
+}
+#page-admin-local-studentemail-dashboard .sem-header-actions {
+    display: flex;
+    gap: .5rem;
+    flex-wrap: wrap;
+}/* Stats */
+
+#page-admin-local-studentemail-dashboard .sem-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+#page-admin-local-studentemail-dashboard .sem-stat {
+    position: relative;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 1.2rem 1rem;
+    text-align: center;
+    cursor: pointer;
+    transition: box-shadow .15s;
+}
+#page-admin-local-studentemail-dashboard .sem-stat:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .1);
+}
+#page-admin-local-studentemail-dashboard .sem-stat.active-filter {
+    border-color: #06c;
+    box-shadow: 0 0 0 2px #cce0ff;
+}
+#page-admin-local-studentemail-dashboard .sem-stat-value {
+    font-size: 2rem;
+    font-weight: 800;
+    margin-bottom: .2rem;
+}
+#page-admin-local-studentemail-dashboard .sem-stat-label {
+    font-size: .78rem;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+}
+#page-admin-local-studentemail-dashboard .stat-total     .sem-stat-value {
+    color: #1e293b;
+}
+#page-admin-local-studentemail-dashboard .stat-active    .sem-stat-value {
+    color: #16a34a;
+}
+#page-admin-local-studentemail-dashboard .stat-missing   .sem-stat-value {
+    color: #d97706;
+}
+#page-admin-local-studentemail-dashboard .stat-suspended .sem-stat-value {
+    color: #7c3aed;
+}
+#page-admin-local-studentemail-dashboard .stat-archived  .sem-stat-value {
+    color: #64748b;
+}
+#page-admin-local-studentemail-dashboard .stat-error     .sem-stat-value {
+    color: #dc2626;
+}/* Card tooltips */
+
+#page-admin-local-studentemail-dashboard .sem-stat[data-tip]:after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1e293b;
+    color: #fff;
+    font-size: .75rem;
+    font-weight: 400;
+    line-height: 1.45;
+    white-space: normal;
+    width: 200px;
+    padding: .5rem .65rem;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .18);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .15s;
+    z-index: 9999;
+    text-transform: none;
+    letter-spacing: 0;
+    text-align: left;
+}
+#page-admin-local-studentemail-dashboard .sem-stat[data-tip]:before {
+    content: '';
+    position: absolute;
+    bottom: calc(100% + 3px);
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: #1e293b;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .15s;
+    z-index: 9999;
+}
+#page-admin-local-studentemail-dashboard .sem-stat[data-tip]:hover:after,
+#page-admin-local-studentemail-dashboard .sem-stat[data-tip]:hover:before {
+    opacity: 1;
+}/* Notices */
+
+#page-admin-local-studentemail-dashboard .sem-notice {
+    border-radius: 8px;
+    padding: 1.1rem 1.2rem;
+    margin-bottom: 1.2rem;
+    font-size: .875rem;
+    line-height: 1.5;
+}
+#page-admin-local-studentemail-dashboard .sem-notice-import {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e40af;
+}
+#page-admin-local-studentemail-dashboard .sem-notice-import strong {
+    display: block;
+    margin-bottom: .3rem;
+    font-size: .95rem;
+}
+#page-admin-local-studentemail-dashboard .sem-notice-import .sem-notice-steps {
+    margin: .6rem 0 0;
+    padding-left: 1.2rem;
+}
+#page-admin-local-studentemail-dashboard .sem-notice-import .sem-notice-steps li {
+    margin-bottom: .25rem;
+}
+#page-admin-local-studentemail-dashboard .sem-nocfg {
+    background: #fef3c7;
+    border: 1px solid #fde68a;
+    border-radius: 8px;
+    padding: 1.2rem;
+    margin-bottom: 1.5rem;
+    font-size: .875rem;
+}
+#page-admin-local-studentemail-dashboard .sem-nocfg a {
+    color: #92400e;
+    font-weight: 600;
+}/* Toolbar */
+
+#page-admin-local-studentemail-dashboard .sem-toolbar {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+}
+#page-admin-local-studentemail-dashboard .sem-search {
+    flex: 1;
+    min-width: 200px;
+    padding: .5rem .75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-size: .9rem;
+}
+#page-admin-local-studentemail-dashboard .sem-filter-select {
+    padding: .5rem .75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-size: .9rem;
+    background: #fff;
+    cursor: pointer;
+    min-width: 150px;
+}
+#page-admin-local-studentemail-dashboard .sem-filter-select:focus {
+    outline: none;
+    border-color: #06c;
+    box-shadow: 0 0 0 2px #cce0ff;
+}
+#page-admin-local-studentemail-dashboard .sem-bulk-actions {
+    display: flex;
+    gap: .5rem;
+    flex-wrap: wrap;
+}/* Table */
+
+#page-admin-local-studentemail-dashboard .sem-table-wrap {
+    overflow-x: auto;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+#page-admin-local-studentemail-dashboard .sem-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .875rem;
+}
+#page-admin-local-studentemail-dashboard .sem-table th {
+    background: #f8fafc;
+    padding: .75rem 1rem;
+    text-align: left;
+    font-weight: 600;
+    color: #475569;
+    border-bottom: 1px solid #e2e8f0;
+    white-space: nowrap;
+}
+#page-admin-local-studentemail-dashboard .sem-table th small {
+    display: block;
+    font-weight: 400;
+    font-size: .72rem;
+    color: #94a3b8;
+    margin-top: .1rem;
+}
+#page-admin-local-studentemail-dashboard .sem-table td {
+    padding: .65rem 1rem;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+}
+#page-admin-local-studentemail-dashboard .sem-table tr:last-child td {
+    border-bottom: none;
+}
+#page-admin-local-studentemail-dashboard .sem-table tr:hover td {
+    background: #f8fafc;
+}/* Badges */
+
+#page-admin-local-studentemail-dashboard .sem-badge {
+    display: inline-block;
+    padding: .2rem .55rem;
+    border-radius: 9999px;
+    font-size: .72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+#page-admin-local-studentemail-dashboard .badge-active {
+    background: #dcfce7;
+    color: #15803d;
+}
+#page-admin-local-studentemail-dashboard .badge-suspended {
+    background: #ede9fe;
+    color: #7c3aed;
+}
+#page-admin-local-studentemail-dashboard .badge-archived {
+    background: #f1f5f9;
+    color: #64748b;
+}
+#page-admin-local-studentemail-dashboard .badge-error {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+#page-admin-local-studentemail-dashboard .badge-none {
+    background: #fef3c7;
+    color: #92400e;
+}/* Action buttons */
+
+#page-admin-local-studentemail-dashboard .sem-actions {
+    display: flex;
+    gap: .35rem;
+    flex-wrap: wrap;
+    align-items: center;
+}
+#page-admin-local-studentemail-dashboard .sem-btn {
+    padding: .3rem .65rem;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: .78rem;
+    font-weight: 500;
+    transition: opacity .15s;
+    white-space: nowrap;
+}
+#page-admin-local-studentemail-dashboard .sem-btn:hover {
+    opacity: .82;
+    color: inherit;
+}
+#page-admin-local-studentemail-dashboard .sem-btn:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+#page-admin-local-studentemail-dashboard .btn-create {
+    background: #06c;
+    color: #fff;
+}
+#page-admin-local-studentemail-dashboard .btn-create:hover {
+    color: #fff;
+}
+#page-admin-local-studentemail-dashboard .btn-link {
+    background: #0891b2;
+    color: #fff;
+}
+#page-admin-local-studentemail-dashboard .btn-link:hover {
+    color: #fff;
+}
+#page-admin-local-studentemail-dashboard .btn-suspend {
+    background: #7c3aed;
+    color: #fff;
+}
+#page-admin-local-studentemail-dashboard .btn-suspend:hover {
+    color: #fff;
+}
+#page-admin-local-studentemail-dashboard .btn-restore {
+    background: #16a34a;
+    color: #fff;
+}
+#page-admin-local-studentemail-dashboard .btn-restore:hover {
+    color: #fff;
+}
+#page-admin-local-studentemail-dashboard .btn-archive {
+    background: #64748b;
+    color: #fff;
+}
+#page-admin-local-studentemail-dashboard .btn-archive:hover {
+    color: #fff;
+}
+#page-admin-local-studentemail-dashboard .btn-reset {
+    background: #d97706;
+    color: #fff;
+}
+#page-admin-local-studentemail-dashboard .btn-reset:hover {
+    color: #fff;
+}
+#page-admin-local-studentemail-dashboard .btn-webmail {
+    background: #0f172a;
+    color: #fff;
+}
+#page-admin-local-studentemail-dashboard .btn-webmail:hover {
+    color: #fff;
+}
+#page-admin-local-studentemail-dashboard .btn-bulk {
+    background: #1e293b;
+    color: #fff;
+    padding: .45rem .9rem;
+    font-size: .82rem;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+}
+#page-admin-local-studentemail-dashboard .btn-bulk:hover {
+    opacity: .85;
+    color: #fff;
+    text-decoration: none;
+}
+#page-admin-local-studentemail-dashboard .btn-bulk-import {
+    background: #1d4ed8;
+    color: #fff;
+    padding: .45rem .9rem;
+    font-size: .82rem;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+}
+#page-admin-local-studentemail-dashboard .btn-bulk-import:hover {
+    opacity: .88;
+    color: #fff;
+    text-decoration: none;
+}
+#page-admin-local-studentemail-dashboard .btn-bulk-outline {
+    background: #fff;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+    padding: .45rem .9rem;
+    font-size: .82rem;
+    border-radius: 6px;
+    cursor: pointer;
+}
+#page-admin-local-studentemail-dashboard .btn-bulk-outline:hover {
+    background: #f8fafc;
+    color: #1e293b;
+    border-color: #94a3b8;
+    text-decoration: none;
+}/* Inline link form */
+
+#page-admin-local-studentemail-dashboard .sem-link-form {
+    display: none;
+    align-items: center;
+    gap: .35rem;
+    margin-top: .4rem;
+    flex-wrap: wrap;
+}
+#page-admin-local-studentemail-dashboard .sem-link-form select {
+    padding: .28rem .5rem;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    font-size: .78rem;
+    min-width: 220px;
+    max-width: 300px;
+    background: #fff;
+    cursor: pointer;
+}
+#page-admin-local-studentemail-dashboard .sem-link-form input {
+    padding: .28rem .5rem;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    font-size: .78rem;
+    width: 200px;
+}
+#page-admin-local-studentemail-dashboard .sem-link-form.open {
+    display: flex;
+}
+#page-admin-local-studentemail-dashboard .sem-link-loading {
+    font-size: .78rem;
+    color: #64748b;
+    font-style: italic;
+}/* Pagination */
+
+#page-admin-local-studentemail-dashboard .sem-pagination {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .75rem 1rem;
+    justify-content: flex-end;
+    border-top: 1px solid #e2e8f0;
+}
+#page-admin-local-studentemail-dashboard .sem-page-info {
+    font-size: .82rem;
+    color: #64748b;
+    flex: 1;
+}
+#page-admin-local-studentemail-dashboard .sem-empty {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: #94a3b8;
+}
+#page-admin-local-studentemail-dashboard .sem-loading {
+    text-align: center;
+    padding: 2rem;
+    color: #94a3b8;
+}/* Alerts */
+
+#page-admin-local-studentemail-dashboard .sem-alert {
+    padding: .75rem 1rem;
+    border-radius: 6px;
+    margin-bottom: 1rem;
+    font-size: .875rem;
+}
+#page-admin-local-studentemail-dashboard .sem-alert-success {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #15803d;
+}
+#page-admin-local-studentemail-dashboard .sem-alert-error {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+}/* Note pill */
+
+#page-admin-local-studentemail-dashboard .sem-ext-note {
+    font-size: .7rem;
+    color: #94a3b8;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    padding: .1rem .4rem;
+    display: inline-block;
+    margin-top: .25rem;
+}/* Instructions panel */
+/* ── How to use panel ───────────────────────────────────────── */
+
+
+#page-admin-local-studentemail-dashboard .sem-instructions {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    margin-bottom: 1.5rem;
+    background: #fff;
+    overflow: hidden;
+}
+#page-admin-local-studentemail-dashboard .sem-instructions-header {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .85rem 1.1rem;
+    cursor: pointer;
+    user-select: none;
+    transition: background .15s;
+}
+#page-admin-local-studentemail-dashboard .sem-instructions-header:hover {
+    background: #f8fafc;
+}
+#page-admin-local-studentemail-dashboard .sem-instructions-icon {
+    font-size: 1rem;
+    color: #3b82f6;
+    flex-shrink: 0;
+}
+#page-admin-local-studentemail-dashboard .sem-instructions-title {
+    font-size: .875rem;
+    font-weight: 600;
+    color: #0f172a;
+    flex: 1;
+    letter-spacing: -.01em;
+}
+#page-admin-local-studentemail-dashboard .sem-instructions-chevron {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    color: #94a3b8;
+    transition: transform .2s;
+}
+#page-admin-local-studentemail-dashboard .sem-instructions-chevron:before {
+    content: '\276F';
+    font-size: .7rem;
+    display: block;
+    transform: rotate(90deg);
+    transition: transform .2s;
+}
+#page-admin-local-studentemail-dashboard .sem-instructions.sem-instructions-open .sem-instructions-chevron:before {
+    transform: rotate(-90deg);
+}
+#page-admin-local-studentemail-dashboard .sem-instructions-body {
+    display: none;
+    border-top: 1px solid #f1f5f9;
+    background: #fff;
+}
+#page-admin-local-studentemail-dashboard .sem-instructions.sem-instructions-open .sem-instructions-body {
+    display: block;
+}/* Two-column layout for the six steps */
+
+#page-admin-local-studentemail-dashboard .sem-instr-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+}
+#page-admin-local-studentemail-dashboard .sem-instr-col {
+    padding: 1.25rem 1.4rem;
+}
+#page-admin-local-studentemail-dashboard .sem-instr-col:first-child {
+    border-right: 1px solid #f1f5f9;
+}/* Individual step */
+
+#page-admin-local-studentemail-dashboard .sem-instr-step {
+    display: flex;
+    gap: .9rem;
+    padding: .9rem 0;
+}
+#page-admin-local-studentemail-dashboard .sem-instr-step + .sem-instr-step {
+    border-top: 1px solid #f1f5f9;
+}
+#page-admin-local-studentemail-dashboard .sem-instr-step-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #1d4ed8;
+    color: #fff;
+    font-size: .72rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: .15rem;
+}
+#page-admin-local-studentemail-dashboard .sem-instr-step-body {
+    flex: 1;
+    min-width: 0;
+}
+#page-admin-local-studentemail-dashboard .sem-instr-step-title {
+    font-size: .82rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 .3rem;
+    line-height: 1.35;
+}
+#page-admin-local-studentemail-dashboard .sem-instr-step-text {
+    font-size: .8rem;
+    color: #475569;
+    line-height: 1.6;
+    margin: 0;
+}/* Action list */
+
+#page-admin-local-studentemail-dashboard .sem-instr-actions {
+    margin: .5rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+#page-admin-local-studentemail-dashboard .sem-instr-actions li {
+    display: flex;
+    gap: .5rem;
+    font-size: .79rem;
+    color: #475569;
+    line-height: 1.5;
+    padding: .18rem 0;
+}
+#page-admin-local-studentemail-dashboard .sem-instr-actions li:before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #cbd5e1;
+    flex-shrink: 0;
+    margin-top: .48rem;
+}
+#page-admin-local-studentemail-dashboard .sem-instr-actions li strong {
+    color: #1e293b;
+    font-weight: 600;
+    white-space: nowrap;
+}/* Warning callout */
+
+#page-admin-local-studentemail-dashboard .sem-instr-warn {
+    display: flex;
+    gap: .5rem;
+    align-items: flex-start;
+    margin-top: .65rem;
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    border-radius: 6px;
+    padding: .55rem .7rem;
+    font-size: .78rem;
+    color: #92400e;
+    line-height: 1.5;
+}
+#page-admin-local-studentemail-dashboard .sem-instr-warn-icon {
+    flex-shrink: 0;
+    margin-top: .05rem;
+}
+
+@media (max-width: 760px) {
+    #page-admin-local-studentemail-dashboard .sem-instr-cols {
+        grid-template-columns: 1fr;
+    }
+    #page-admin-local-studentemail-dashboard .sem-instr-col:first-child {
+        border-right: none;
+        border-bottom: 1px solid #f1f5f9;
+    }
+}/* Data Quality modal */
+
+#page-admin-local-studentemail-dashboard .sem-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, .45);
+    z-index: 10000;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem 1rem;
+    overflow-y: auto;
+}
+#page-admin-local-studentemail-dashboard .sem-modal-overlay.open {
+    display: flex;
+}
+#page-admin-local-studentemail-dashboard .sem-modal {
+    background: #fff;
+    border-radius: 10px;
+    width: 100%;
+    max-width: 860px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, .22);
+    overflow: hidden;
+}
+#page-admin-local-studentemail-dashboard .sem-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+}
+#page-admin-local-studentemail-dashboard .sem-modal-head h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #1e293b;
+}
+#page-admin-local-studentemail-dashboard .sem-modal-close {
+    background: none;
+    border: none;
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+    color: #64748b;
+    padding: 0 .25rem;
+}
+#page-admin-local-studentemail-dashboard .sem-modal-close:hover {
+    color: #1e293b;
+}
+#page-admin-local-studentemail-dashboard .sem-modal-body {
+    padding: 1.25rem;
+}
+#page-admin-local-studentemail-dashboard .sem-dq-section {
+    margin-bottom: 1.5rem;
+}
+#page-admin-local-studentemail-dashboard .sem-dq-section:last-child {
+    margin-bottom: 0;
+}
+#page-admin-local-studentemail-dashboard .sem-dq-title {
+    font-size: .85rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0 0 .5rem;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+}
+#page-admin-local-studentemail-dashboard .sem-dq-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #dc2626;
+    color: #fff;
+    font-size: .68rem;
+    font-weight: 800;
+    border-radius: 9999px;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 .35rem;
+}
+#page-admin-local-studentemail-dashboard .sem-dq-badge.ok {
+    background: #16a34a;
+}
+#page-admin-local-studentemail-dashboard .sem-dq-none {
+    font-size: .82rem;
+    color: #16a34a;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 6px;
+    padding: .45rem .7rem;
+}
+#page-admin-local-studentemail-dashboard .sem-dq-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .8rem;
+}
+#page-admin-local-studentemail-dashboard .sem-dq-table th {
+    background: #f8fafc;
+    padding: .5rem .75rem;
+    text-align: left;
+    font-weight: 600;
+    color: #475569;
+    border-bottom: 1px solid #e2e8f0;
+}
+#page-admin-local-studentemail-dashboard .sem-dq-table td {
+    padding: .5rem .75rem;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: top;
+}
+#page-admin-local-studentemail-dashboard .sem-dq-table tr:last-child td {
+    border-bottom: none;
+}
+#page-admin-local-studentemail-dashboard .sem-dq-table tr:hover td {
+    background: #f8fafc;
+}
+#page-admin-local-studentemail-dashboard .sem-dq-account {
+    background: #f1f5f9;
+    border-radius: 6px;
+    padding: .3rem .5rem;
+    margin-bottom: .25rem;
+}
+#page-admin-local-studentemail-dashboard .sem-dq-account:last-child {
+    margin-bottom: 0;
+}
+#page-admin-local-studentemail-dashboard .sem-dq-account .lbl {
+    font-weight: 600;
+    color: #475569;
+    font-size: .75rem;
+}
+#page-admin-local-studentemail-dashboard .sem-dq-account .val {
+    color: #1e293b;
+}
+#page-admin-local-studentemail-dashboard .sem-dq-account .dim {
+    color: #94a3b8;
+    font-size: .75rem;
+}
+#page-admin-local-studentemail-dashboard .sem-dq-warn {
+    color: #d97706;
+    font-weight: 600;
+}
+#page-admin-local-studentemail-dashboard .sem-dq-loading {
+    text-align: center;
+    color: #64748b;
+    padding: 2rem;
+    font-size: .9rem;
+}
+#page-admin-local-studentemail-dashboard .sem-dq-divider {
+    border: none;
+    border-top: 2px solid #e2e8f0;
+    margin: 1.25rem 0;
+}
+
+
+/* ================================================================
+   Student Email Mailbox — Premium redesign
+   Strict Moodle CSS: no :has(), :is(), :where(), @layer, @container
+================================================================ *//* ── Reset & base ──────────────────────────── */
+
+
+#page-local-studentemail-mailbox .sem-mailbox *,
+#page-local-studentemail-mailbox .sem-mailbox *::before,
+#page-local-studentemail-mailbox .sem-mailbox *::after {
+    box-sizing: border-box;
+}
+#page-local-studentemail-mailbox .sem-mailbox {
+    display: flex;
+    height: calc(100vh - 130px);
+    min-height: 540px;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fff;
+    margin: 0 0 24px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    position: relative;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.04);
+}/* ── Mobile toggle button ──────────────────── */
+
+#page-local-studentemail-mailbox .sem-mob-toggle {
+    display: none;
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 200;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 8px 10px;
+    cursor: pointer;
+    flex-direction: column;
+    gap: 5px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+#page-local-studentemail-mailbox .sem-mob-bar {
+    display: block;
+    width: 20px;
+    height: 2px;
+    background: #374151;
+    border-radius: 2px;
+}
+#page-local-studentemail-mailbox .sem-mob-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.35);
+    z-index: 149;
+}
+#page-local-studentemail-mailbox .sem-mob-overlay-open {
+    display: block;
+}/* ── Sidebar ───────────────────────────────── */
+
+#page-local-studentemail-mailbox .sem-sidebar {
+    width: 240px;
+    min-width: 240px;
+    background: #f8fafc;
+    border-right: 1px solid #e5e7eb;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+}
+#page-local-studentemail-mailbox .sem-sidebar-header {
+    padding: 20px 16px 16px;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+#page-local-studentemail-mailbox .sem-sidebar-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+    flex-shrink: 0;
+    letter-spacing: 0;
+}
+#page-local-studentemail-mailbox .sem-sidebar-identity {
+    overflow: hidden;
+    min-width: 0;
+}
+#page-local-studentemail-mailbox .sem-sidebar-name {
+    font-weight: 600;
+    font-size: 14px;
+    color: #111827;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#page-local-studentemail-mailbox .sem-sidebar-email {
+    font-size: 12px;
+    color: #6b7280;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 1px;
+}
+#page-local-studentemail-mailbox .sem-compose-btn {
+    margin: 16px 14px 12px;
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: calc(100% - 28px);
+    text-decoration: none;
+    letter-spacing: -0.01em;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.3);
+    transition: background 0.15s, box-shadow 0.15s;
+}
+#page-local-studentemail-mailbox .sem-compose-btn:hover {
+    background: #1d4ed8;
+    color: #fff;
+    text-decoration: none;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+}
+#page-local-studentemail-mailbox .sem-compose-btn:focus {
+    outline: 2px solid #93c5fd;
+    outline-offset: 1px;
+}
+#page-local-studentemail-mailbox .sem-compose-icon {
+    font-size: 16px;
+    line-height: 1;
+}
+#page-local-studentemail-mailbox .sem-folders {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 0 8px;
+}
+#page-local-studentemail-mailbox .sem-folders-section-label {
+    padding: 10px 18px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+#page-local-studentemail-mailbox .sem-folder-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 18px;
+    cursor: pointer;
+    font-size: 14px;
+    color: #374151;
+    user-select: none;
+    border-left: 3px solid transparent;
+    transition: background 0.12s, color 0.12s;
+    position: relative;
+}
+#page-local-studentemail-mailbox .sem-folder-item:hover {
+    background: #dde3ea;
+    color: #111827;
+}
+#page-local-studentemail-mailbox .sem-folder-active {
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-weight: 600;
+    border-left-color: #2563eb;
+}
+#page-local-studentemail-mailbox .sem-folder-icon {
+    font-size: 15px;
+    flex-shrink: 0;
+    opacity: 0.75;
+}
+#page-local-studentemail-mailbox .sem-folder-active .sem-folder-icon {
+    opacity: 1;
+}
+#page-local-studentemail-mailbox .sem-folder-label {
+    flex: 1;
+}
+#page-local-studentemail-mailbox .sem-folder-badge {
+    background: #ef4444;
+    color: #fff;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 7px;
+    min-width: 20px;
+    text-align: center;
+    line-height: 1.5;
+}
+#page-local-studentemail-mailbox .sem-folder-divider {
+    height: 1px;
+    background: #e5e7eb;
+    margin: 8px 16px;
+}
+#page-local-studentemail-mailbox .sem-sidebar-footer {
+    padding: 12px 16px;
+    border-top: 1px solid #e5e7eb;
+}
+#page-local-studentemail-mailbox .sem-sidebar-foot-email {
+    font-size: 11px;
+    color: #9ca3af;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}/* ── Main pane ─────────────────────────────── */
+
+#page-local-studentemail-mailbox .sem-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    position: relative;
+    overflow: hidden;
+    background: #fff;
+}/* ── List pane ─────────────────────────────── */
+
+#page-local-studentemail-mailbox .sem-list-pane {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+}
+#page-local-studentemail-mailbox .sem-list-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 18px;
+    border-bottom: 1px solid #f3f4f6;
+    flex-shrink: 0;
+    background: #fff;
+}
+#page-local-studentemail-mailbox .sem-folder-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-shrink: 0;
+}
+#page-local-studentemail-mailbox .sem-folder-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #111827;
+    letter-spacing: -0.02em;
+}
+#page-local-studentemail-mailbox .sem-folder-unread-badge {
+    background: #dbeafe;
+    color: #1d4ed8;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 1px 8px;
+    line-height: 1.6;
+}
+#page-local-studentemail-mailbox .sem-search-wrap {
+    flex: 1;
+    min-width: 160px;
+    display: flex;
+    align-items: center;
+    border: 1px solid #e5e7eb;
+    border-radius: 20px;
+    background: #f9fafb;
+    overflow: hidden;
+    transition: border-color 0.15s, background 0.15s;
+}
+#page-local-studentemail-mailbox .sem-search-wrap:focus-within {
+    border-color: #93c5fd;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.25);
+}
+#page-local-studentemail-mailbox .sem-search-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    padding: 8px 12px;
+    font-size: 14px;
+    color: #374151;
+    background: transparent;
+}
+#page-local-studentemail-mailbox .sem-search-input::placeholder {
+    color: #9ca3af;
+}
+#page-local-studentemail-mailbox .sem-search-btn,
+#page-local-studentemail-mailbox .sem-search-clear {
+    background: none;
+    border: none;
+    padding: 7px 10px;
+    cursor: pointer;
+    color: #9ca3af;
+    display: flex;
+    align-items: center;
+    transition: color 0.12s;
+}
+#page-local-studentemail-mailbox .sem-search-btn:hover,
+#page-local-studentemail-mailbox .sem-search-clear:hover {
+    color: #374151;
+}
+#page-local-studentemail-mailbox .sem-refresh-btn {
+    background: none;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 7px 11px;
+    cursor: pointer;
+    font-size: 17px;
+    color: #6b7280;
+    flex-shrink: 0;
+    line-height: 1;
+    transition: background 0.12s, color 0.12s;
+}
+#page-local-studentemail-mailbox .sem-refresh-btn:hover {
+    background: #d1d5db;
+    color: #111827;
+}/* ── Message list ──────────────────────────── */
+
+#page-local-studentemail-mailbox .sem-message-list {
+    flex: 1;
+    overflow-y: auto;
+}
+#page-local-studentemail-mailbox .sem-message-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 13px 18px 13px 14px;
+    border-bottom: 1px solid #f3f4f6;
+    cursor: pointer;
+    transition: background 0.1s;
+}
+#page-local-studentemail-mailbox .sem-message-row:hover {
+    background: #e2e8f0;
+}
+#page-local-studentemail-mailbox .sem-message-row:last-child {
+    border-bottom: none;
+}
+#page-local-studentemail-mailbox .sem-unread {
+    background: #fafbff;
+}
+#page-local-studentemail-mailbox .sem-unread .sem-msg-from {
+    font-weight: 700;
+    color: #111827;
+}
+#page-local-studentemail-mailbox .sem-unread .sem-msg-subject {
+    font-weight: 600;
+    color: #111827;
+}
+#page-local-studentemail-mailbox .sem-msg-star {
+    width: 26px;
+    flex-shrink: 0;
+    text-align: center;
+    font-size: 16px;
+    color: #e5e7eb;
+    cursor: pointer;
+    padding: 1px 2px;
+    user-select: none;
+    transition: color 0.15s;
+    margin-top: 2px;
+}
+#page-local-studentemail-mailbox .sem-msg-star:hover {
+    color: #f59e0b;
+}
+#page-local-studentemail-mailbox .sem-msg-star-active {
+    color: #f59e0b;
+}
+#page-local-studentemail-mailbox .sem-msg-body {
+    flex: 1;
+    min-width: 0;
+}
+#page-local-studentemail-mailbox .sem-msg-top {
+    display: flex;
+    align-items: baseline;
+    gap: 0;
+    margin-bottom: 3px;
+}
+#page-local-studentemail-mailbox .sem-msg-from {
+    font-size: 14px;
+    color: #374151;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 0;
+    max-width: 200px;
+}
+#page-local-studentemail-mailbox .sem-msg-subject {
+    font-size: 14px;
+    color: #6b7280;
+    font-weight: 400;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+    min-width: 0;
+    padding-left: 6px;
+}
+#page-local-studentemail-mailbox .sem-msg-date {
+    font-size: 12px;
+    color: #9ca3af;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-left: auto;
+    padding-left: 12px;
+}
+#page-local-studentemail-mailbox .sem-msg-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 1px;
+}
+#page-local-studentemail-mailbox .sem-msg-paperclip {
+    font-size: 12px;
+    color: #9ca3af;
+}
+#page-local-studentemail-mailbox .sem-msg-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #2563eb;
+    flex-shrink: 0;
+    margin-top: 7px;
+}/* ── Pagination ────────────────────────────── */
+
+#page-local-studentemail-mailbox .sem-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 11px 18px;
+    border-top: 1px solid #f3f4f6;
+    flex-shrink: 0;
+    background: #fff;
+}
+#page-local-studentemail-mailbox .sem-page-btn {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 7px;
+    padding: 6px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    color: #374151;
+    font-weight: 500;
+    transition: background 0.12s;
+}
+#page-local-studentemail-mailbox .sem-page-btn:hover:not(:disabled) {
+    background: #d1d5db;
+}
+#page-local-studentemail-mailbox .sem-page-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+#page-local-studentemail-mailbox .sem-page-info {
+    font-size: 13px;
+    color: #6b7280;
+    min-width: 90px;
+    text-align: center;
+}/* ── Detail pane ───────────────────────────── */
+
+#page-local-studentemail-mailbox .sem-detail-pane {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    z-index: 10;
+    overflow: hidden;
+}
+#page-local-studentemail-mailbox .sem-detail-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 18px;
+    border-bottom: 1px solid #f3f4f6;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+}
+#page-local-studentemail-mailbox .sem-back-btn {
+    background: none;
+    border: 1px solid #e5e7eb;
+    border-radius: 7px;
+    padding: 7px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    color: #374151;
+    white-space: nowrap;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.12s;
+}
+#page-local-studentemail-mailbox .sem-back-btn:hover {
+    background: #d1d5db;
+}
+#page-local-studentemail-mailbox .sem-detail-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-left: auto;
+}
+#page-local-studentemail-mailbox .sem-action-btn {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 7px;
+    padding: 7px 13px;
+    font-size: 13px;
+    cursor: pointer;
+    color: #374151;
+    white-space: nowrap;
+    font-weight: 500;
+    transition: background 0.12s;
+}
+#page-local-studentemail-mailbox .sem-action-btn:hover {
+    background: #d1d5db;
+}
+#page-local-studentemail-mailbox .sem-action-delete {
+    color: #dc2626;
+}
+#page-local-studentemail-mailbox .sem-action-delete:hover {
+    background: #fecaca;
+    border-color: #f87171;
+}/* Move-to dropdown */
+
+#page-local-studentemail-mailbox .sem-move-wrap {
+    position: relative;
+}
+#page-local-studentemail-mailbox .sem-move-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    z-index: 100;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    min-width: 170px;
+    overflow: hidden;
+}
+#page-local-studentemail-mailbox .sem-move-option {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    padding: 10px 16px;
+    font-size: 14px;
+    color: #374151;
+    cursor: pointer;
+    transition: background 0.1s;
+}
+#page-local-studentemail-mailbox .sem-move-option:hover {
+    background: #d1d5db;
+}
+#page-local-studentemail-mailbox .sem-detail-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid #f3f4f6;
+    flex-shrink: 0;
+}
+#page-local-studentemail-mailbox .sem-detail-subject {
+    font-size: 20px;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 12px;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+}
+#page-local-studentemail-mailbox .sem-detail-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+}
+#page-local-studentemail-mailbox .sem-detail-meta-row {
+    display: flex;
+    gap: 6px;
+    font-size: 13px;
+}
+#page-local-studentemail-mailbox .sem-detail-meta-label {
+    font-weight: 600;
+    color: #374151;
+}
+#page-local-studentemail-mailbox .sem-detail-meta-value {
+    color: #6b7280;
+}
+#page-local-studentemail-mailbox .sem-detail-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+}
+#page-local-studentemail-mailbox .sem-detail-iframe {
+    width: 100%;
+    border: none;
+    min-height: 300px;
+}
+#page-local-studentemail-mailbox .sem-detail-plain {
+    white-space: pre-wrap;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    color: #374151;
+    line-height: 1.7;
+}/* ── Attachments panel ─────────────────────── */
+
+#page-local-studentemail-mailbox .sem-attachments-panel {
+    padding: 14px 24px;
+    border-top: 1px solid #f3f4f6;
+    background: #f9fafb;
+    flex-shrink: 0;
+}
+#page-local-studentemail-mailbox .sem-attachments-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 10px;
+}
+#page-local-studentemail-mailbox .sem-attachments-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+#page-local-studentemail-mailbox .sem-attachment-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 13px;
+    color: #374151;
+    max-width: 260px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+#page-local-studentemail-mailbox .sem-attachment-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 150px;
+    font-weight: 500;
+}
+#page-local-studentemail-mailbox .sem-attachment-dl {
+    background: none;
+    border: none;
+    color: #2563eb;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 0;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+#page-local-studentemail-mailbox .sem-attachment-dl:hover {
+    text-decoration: underline;
+}/* ── Compose backdrop ──────────────────────── */
+
+#page-local-studentemail-mailbox .sem-compose-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 1040;
+}/* ── Compose pane ──────────────────────────── */
+
+#page-local-studentemail-mailbox .sem-compose-pane {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px;
+    max-width: calc(100vw - 32px);
+    height: 80vh;
+    max-height: 680px;
+    min-height: 420px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.06);
+    display: flex;
+    flex-direction: column;
+    z-index: 1050;
+}
+#page-local-studentemail-mailbox .sem-compose-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 18px;
+    background: #111827;
+    color: #f9fafb;
+    border-radius: 12px 12px 0 0;
+    flex-shrink: 0;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+#page-local-studentemail-mailbox .sem-compose-close {
+    background: none;
+    border: none;
+    color: #6b7280;
+    cursor: pointer;
+    font-size: 18px;
+    padding: 0;
+    line-height: 1;
+    transition: color 0.12s;
+}
+#page-local-studentemail-mailbox .sem-compose-close:hover {
+    color: #f9fafb;
+}
+#page-local-studentemail-mailbox .sem-compose-form {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+#page-local-studentemail-mailbox .sem-compose-field {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid #f3f4f6;
+    flex-shrink: 0;
+}
+#page-local-studentemail-mailbox .sem-compose-label {
+    width: 68px;
+    padding: 10px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+}
+#page-local-studentemail-mailbox .sem-compose-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    padding: 10px 12px;
+    font-size: 14px;
+    color: #111827;
+    background: transparent;
+}/* Rich text toolbar */
+
+#page-local-studentemail-mailbox .sem-rte-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 7px 14px;
+    border-bottom: 1px solid #f3f4f6;
+    flex-shrink: 0;
+    background: #fafafa;
+}
+#page-local-studentemail-mailbox .sem-rte-btn {
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    padding: 4px 8px;
+    font-size: 13px;
+    cursor: pointer;
+    color: #374151;
+    min-width: 30px;
+    line-height: 1.4;
+    transition: background 0.1s, color 0.1s;
+}
+#page-local-studentemail-mailbox .sem-rte-btn:hover {
+    background: #d1d5db;
+    border-color: #9ca3af;
+    color: #111827;
+}
+#page-local-studentemail-mailbox .sem-rte-btn:active {
+    background: #dbeafe;
+    border-color: #bfdbfe;
+    color: #1d4ed8;
+}/* File chip row in compose */
+
+#page-local-studentemail-mailbox .sem-attach-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 14px;
+    border-bottom: 1px solid #f3f4f6;
+    flex-shrink: 0;
+    background: #fafafa;
+}
+#page-local-studentemail-mailbox .sem-attach-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 12px;
+    color: #1d4ed8;
+    font-weight: 500;
+    max-width: 220px;
+}
+#page-local-studentemail-mailbox .sem-attach-chip-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#page-local-studentemail-mailbox .sem-attach-chip-rm {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #93c5fd;
+    font-size: 14px;
+    padding: 0;
+    line-height: 1;
+    flex-shrink: 0;
+    transition: color 0.1s;
+}
+#page-local-studentemail-mailbox .sem-attach-chip-rm:hover {
+    color: #1d4ed8;
+}
+#page-local-studentemail-mailbox .sem-rte-divider {
+    width: 1px;
+    height: 18px;
+    background: #e5e7eb;
+    margin: 0 4px;
+}/* Editable body */
+
+#page-local-studentemail-mailbox .sem-compose-editor-wrap {
+    flex: 1;
+    overflow-y: auto;
+    position: relative;
+}
+#page-local-studentemail-mailbox .sem-compose-editor {
+    min-height: 100%;
+    padding: 14px 16px;
+    font-size: 14px;
+    color: #111827;
+    line-height: 1.65;
+    outline: none;
+}
+#page-local-studentemail-mailbox .sem-compose-editor.is-empty::before {
+    content: attr(data-placeholder);
+    color: #9ca3af;
+    pointer-events: none;
+    display: block;
+}/* Signature strip */
+
+#page-local-studentemail-mailbox .sem-sig-strip {
+    border-top: 1px solid #f3f4f6;
+    padding: 10px 16px;
+    flex-shrink: 0;
+    background: #fafafa;
+}
+#page-local-studentemail-mailbox .sem-sig-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+}
+#page-local-studentemail-mailbox .sem-sig-edit-btn {
+    background: none;
+    border: none;
+    font-size: 12px;
+    color: #2563eb;
+    cursor: pointer;
+    font-weight: 600;
+    padding: 0;
+    text-transform: none;
+    letter-spacing: 0;
+}
+#page-local-studentemail-mailbox .sem-sig-edit-btn:hover {
+    text-decoration: underline;
+}
+#page-local-studentemail-mailbox .sem-sig-preview {
+    font-size: 12px;
+    color: #6b7280;
+    white-space: pre-wrap;
+    max-height: 50px;
+    overflow: hidden;
+}
+#page-local-studentemail-mailbox .sem-sig-textarea {
+    width: 100%;
+    border: 1px solid #e5e7eb;
+    border-radius: 7px;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-family: inherit;
+    color: #374151;
+    resize: vertical;
+    box-sizing: border-box;
+    margin-top: 8px;
+    outline: none;
+    transition: border-color 0.15s;
+}
+#page-local-studentemail-mailbox .sem-sig-textarea:focus {
+    border-color: #93c5fd;
+    box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.2);
+}
+#page-local-studentemail-mailbox .sem-sig-editor-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+#page-local-studentemail-mailbox .sem-sig-save-btn {
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 7px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s;
+}
+#page-local-studentemail-mailbox .sem-sig-save-btn:hover {
+    background: #1d4ed8;
+}
+#page-local-studentemail-mailbox .sem-sig-saved-msg {
+    font-size: 12px;
+    color: #16a34a;
+    font-weight: 600;
+}
+#page-local-studentemail-mailbox .sem-compose-footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-top: 1px solid #f3f4f6;
+    flex-shrink: 0;
+    background: #fff;
+}
+#page-local-studentemail-mailbox .sem-send-btn {
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 24px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: -0.01em;
+    transition: background 0.12s, box-shadow 0.12s;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.25);
+}
+#page-local-studentemail-mailbox .sem-send-btn:hover {
+    background: #1d4ed8;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+}
+#page-local-studentemail-mailbox .sem-send-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+    box-shadow: none;
+}
+#page-local-studentemail-mailbox .sem-cancel-btn {
+    background: none;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    color: #374151;
+    font-weight: 500;
+    transition: background 0.12s;
+}
+#page-local-studentemail-mailbox .sem-cancel-btn:hover {
+    background: #d1d5db;
+}
+#page-local-studentemail-mailbox .sem-send-status {
+    font-size: 13px;
+    margin-left: 4px;
+}/* ── Draft controls ────────────────────────── */
+
+#page-local-studentemail-mailbox .sem-savedraft-btn {
+    background: #eef2ff;
+    border: 1px solid #c7d2fe;
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #3730a3;
+    cursor: pointer;
+    transition: background 0.12s;
+}
+#page-local-studentemail-mailbox .sem-savedraft-btn:hover {
+    background: #e0e7ff;
+    color: #3730a3;
+}
+#page-local-studentemail-mailbox .sem-savedraft-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+#page-local-studentemail-mailbox .sem-draft-status {
+    font-size: 12px;
+    color: #6b7280;
+    margin-left: auto;
+    text-align: right;
+    white-space: nowrap;
+}
+#page-local-studentemail-mailbox .sem-draft-recover {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #111827;
+    color: #f9fafb;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+#page-local-studentemail-mailbox .sem-draft-recover-text {
+    max-width: 320px;
+}
+#page-local-studentemail-mailbox .sem-draft-recover-btn {
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+#page-local-studentemail-mailbox .sem-draft-recover-btn:hover {
+    background: #1d4ed8;
+    color: #fff;
+}
+#page-local-studentemail-mailbox .sem-draft-recover-dismiss {
+    background: none;
+    border: 1px solid #4b5563;
+    color: #d1d5db;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 13px;
+    cursor: pointer;
+}
+#page-local-studentemail-mailbox .sem-draft-recover-dismiss:hover {
+    background: #1f2937;
+    color: #f9fafb;
+}/* ── Loading / empty ───────────────────────── */
+
+#page-local-studentemail-mailbox .sem-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 60px 20px;
+    color: #9ca3af;
+    font-size: 14px;
+}
+#page-local-studentemail-mailbox .sem-spinner {
+    width: 32px;
+    height: 32px;
+    border: 3px solid #f3f4f6;
+    border-top-color: #2563eb;
+    border-radius: 50%;
+    animation: sem-spin 0.75s linear infinite;
+}
+
+@keyframes sem-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+#page-local-studentemail-mailbox .sem-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 80px 20px;
+    color: #9ca3af;
+    text-align: center;
+}
+#page-local-studentemail-mailbox .sem-empty-icon {
+    font-size: 48px;
+    line-height: 1;
+    margin-bottom: 4px;
+    opacity: 0.5;
+}
+#page-local-studentemail-mailbox .sem-empty-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #374151;
+}
+#page-local-studentemail-mailbox .sem-empty-sub {
+    font-size: 14px;
+    color: #9ca3af;
+}/* ── No account ────────────────────────────── */
+
+#page-local-studentemail-mailbox .sem-no-account {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 340px;
+    padding: 40px 20px;
+}
+#page-local-studentemail-mailbox .sem-no-account-inner {
+    text-align: center;
+    max-width: 380px;
+}
+#page-local-studentemail-mailbox .sem-no-account-icon {
+    font-size: 52px;
+    margin-bottom: 18px;
+    color: #d1d5db;
+    line-height: 1;
+}/* ── Scrollbar ─────────────────────────────── */
+
+#page-local-studentemail-mailbox .sem-message-list::-webkit-scrollbar,
+#page-local-studentemail-mailbox .sem-detail-body::-webkit-scrollbar,
+#page-local-studentemail-mailbox .sem-folders::-webkit-scrollbar,
+#page-local-studentemail-mailbox .sem-compose-editor-wrap::-webkit-scrollbar {
+    width: 5px;
+}
+#page-local-studentemail-mailbox .sem-message-list::-webkit-scrollbar-thumb,
+#page-local-studentemail-mailbox .sem-detail-body::-webkit-scrollbar-thumb,
+#page-local-studentemail-mailbox .sem-folders::-webkit-scrollbar-thumb,
+#page-local-studentemail-mailbox .sem-compose-editor-wrap::-webkit-scrollbar-thumb {
+    background: #e5e7eb;
+    border-radius: 99px;
+}
+#page-local-studentemail-mailbox .sem-message-list::-webkit-scrollbar-thumb:hover,
+#page-local-studentemail-mailbox .sem-detail-body::-webkit-scrollbar-thumb:hover {
+    background: #d1d5db;
+}/* ── Mobile responsive ─────────────────────── */
+
+@media (max-width: 700px) {
+    #page-local-studentemail-mailbox .sem-mailbox {
+        height: calc(100vh - 80px);
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+        margin: 0;
+    }
+    #page-local-studentemail-mailbox .sem-mob-toggle {
+        display: flex;
+    }
+    #page-local-studentemail-mailbox .sem-sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 150;
+        transform: translateX(-100%);
+        width: 280px;
+        min-width: 280px;
+        border-radius: 0 16px 16px 0;
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.12);
+    }
+    #page-local-studentemail-mailbox .sem-sidebar-open {
+        transform: translateX(0);
+    }
+    #page-local-studentemail-mailbox .sem-list-toolbar {
+        padding: 12px 14px 12px 54px;
+    }
+    #page-local-studentemail-mailbox .sem-folder-title {
+        font-size: 16px;
+    }
+    #page-local-studentemail-mailbox .sem-compose-pane {
+        width: calc(100vw - 20px);
+        max-width: calc(100vw - 20px);
+        height: 90vh;
+        max-height: 90vh;
+        border-radius: 12px;
+    }
+    #page-local-studentemail-mailbox .sem-msg-from {
+        max-width: 140px;
+    }
+    #page-local-studentemail-mailbox .sem-detail-body {
+        padding: 16px;
+    }
+    #page-local-studentemail-mailbox .sem-detail-header {
+        padding: 14px 16px 12px;
+    }
+    #page-local-studentemail-mailbox .sem-detail-subject {
+        font-size: 17px;
+    }
+}
+
+@media (min-width: 701px) and (max-width: 960px) {
+    #page-local-studentemail-mailbox .sem-sidebar {
+        width: 200px;
+        min-width: 200px;
+    }
+    #page-local-studentemail-mailbox .sem-compose-btn {
+        font-size: 13px;
+    }
+    #page-local-studentemail-mailbox .sem-folder-item {
+        font-size: 13px;
+    }
+    #page-local-studentemail-mailbox .sem-compose-pane {
+        width: 440px;
+    }
+}
+
+
+#page-local-studentemail-webmail .sem-portal {
+    max-width: 520px;
+    margin: 3rem auto;
+    padding: 0 1rem;
+    text-align: center;
+}
+#page-local-studentemail-webmail .sem-portal-icon {
+    width: 72px;
+    height: 72px;
+    background: #e8f0fe;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.5rem;
+    font-size: 2rem;
+}
+#page-local-studentemail-webmail .sem-portal h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0 0 .4rem;
+    color: #1e293b;
+}
+#page-local-studentemail-webmail .sem-portal-sub {
+    color: #64748b;
+    font-size: .9rem;
+    margin: 0 0 2rem;
+}
+#page-local-studentemail-webmail .sem-cred-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1.5rem;
+    text-align: left;
+    margin-bottom: 1.5rem;
+}
+#page-local-studentemail-webmail .sem-cred-row {
+    margin-bottom: 1.2rem;
+}
+#page-local-studentemail-webmail .sem-cred-row:last-child {
+    margin-bottom: 0;
+}
+#page-local-studentemail-webmail .sem-cred-label {
+    font-size: .75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: #94a3b8;
+    margin-bottom: .35rem;
+}
+#page-local-studentemail-webmail .sem-cred-value {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    padding: .6rem .9rem;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: .95rem;
+    color: #1e293b;
+    word-break: break-all;
+}
+#page-local-studentemail-webmail .sem-cred-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#page-local-studentemail-webmail .sem-copy-btn {
+    flex-shrink: 0;
+    background: none;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: .25rem .5rem;
+    cursor: pointer;
+    font-size: .75rem;
+    color: #64748b;
+    transition: background .15s, color .15s;
+}
+#page-local-studentemail-webmail .sem-copy-btn:hover {
+    background: #e2e8f0;
+    color: #334155;
+}
+#page-local-studentemail-webmail .sem-copy-btn.copied {
+    background: #dcfce7;
+    border-color: #86efac;
+    color: #15803d;
+}
+#page-local-studentemail-webmail .sem-reveal-btn {
+    flex-shrink: 0;
+    background: none;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: .25rem .5rem;
+    cursor: pointer;
+    font-size: .75rem;
+    color: #64748b;
+    transition: background .15s;
+}
+#page-local-studentemail-webmail .sem-reveal-btn:hover {
+    background: #e2e8f0;
+}
+#page-local-studentemail-webmail .sem-open-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    background: #06c;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: .75rem 1.75rem;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background .15s;
+    width: 100%;
+    justify-content: center;
+    box-sizing: border-box;
+}
+#page-local-studentemail-webmail .sem-open-btn:hover {
+    background: #0052a3;
+    color: #fff;
+    text-decoration: none;
+}
+#page-local-studentemail-webmail .sem-hint {
+    margin-top: 1rem;
+    font-size: .8rem;
+    color: #94a3b8;
+    line-height: 1.5;
+}
+#page-local-studentemail-webmail .sem-alert-box {
+    padding: 1.2rem;
+    border-radius: 8px;
+    margin-top: 1rem;
+    font-size: .9rem;
+}
+#page-local-studentemail-webmail .sem-alert-suspended {
+    background: #ede9fe;
+    border: 1px solid #c4b5fd;
+    color: #6d28d9;
+}
+#page-local-studentemail-webmail .sem-alert-archived {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #475569;
+}
+#page-local-studentemail-webmail .sem-alert-none {
+    background: #fef3c7;
+    border: 1px solid #fde68a;
+    color: #92400e;
+}
+
+
+/* Helpers used by the templates and AMD modules. */
+#page-admin-local-studentemail-dashboard .sem-header-subtitle {
+    margin: .25rem 0 0;
+    color: #64748b;
+    font-size: .9rem;
+}
+#page-admin-local-studentemail-dashboard .sem-btn-link {
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+}
+#page-admin-local-studentemail-dashboard .sem-muted {
+    color: #64748b;
+}
+#page-admin-local-studentemail-dashboard .sem-muted-light {
+    color: #94a3b8;
+}
+#page-admin-local-studentemail-dashboard .sem-date-cell {
+    white-space: nowrap;
+    font-size: .8rem;
+}
+#page-admin-local-studentemail-dashboard .sem-dq-help {
+    margin: 0 0 .5rem;
+    color: #64748b;
+    font-size: .8rem;
+}
+#page-admin-local-studentemail-dashboard .sem-alert-area {
+    margin-bottom: 1rem;
+}
+#page-local-studentemail-mailbox .sem-move-none,
+#page-local-studentemail-mailbox .sem-folder-loading {
+    padding: 10px 14px;
+    font-size: 12px;
+    color: #9ca3af;
+}
+#page-local-studentemail-mailbox .sem-hidden {
+    display: none;
+}
+#page-local-studentemail-webmail .sem-masked {
+    letter-spacing: .15em;
+}
+#page-local-studentemail-webmail .sem-offscreen {
+    position: fixed;
+    opacity: 0;
+}

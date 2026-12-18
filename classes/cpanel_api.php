@@ -180,84 +180,6 @@ class cpanel_api {
     }
 
     /**
-     * Diagnostic: return raw cPanel account list + parsed localparts.
-     * Used by the diagnose_import AJAX action for debugging only.
-     */
-    public function diagnose_list_accounts(): array {
-        $params = ['domain' => $this->domain, 'skip_main' => 1];
-
-        // Try UAPI.
-        $uapiraw = $this->uapi_call('Email', 'list_pops_with_disk', $params);
-
-        // Try JSON API v2 regardless (for comparison).
-        $jsonapiraw = $this->jsonapi_call('Email', 'listpopswithdisk', $params);
-
-        // Pick whichever succeeded.
-        $accounts = [];
-        $source = 'none';
-        if ($uapiraw['success'] && !empty($uapiraw['data'])) {
-            $accounts = (array)$uapiraw['data'];
-            $source = 'uapi';
-        } else if ($jsonapiraw['success'] && !empty($jsonapiraw['data'])) {
-            $accounts = (array)$jsonapiraw['data'];
-            $source = 'jsonapi';
-        }
-
-        // Show first 5 raw account objects so we can see the field names.
-        $sampleraw = array_slice($accounts, 0, 5);
-
-        // Parse localparts the way import_existing does (both old and new logic).
-        $parsed = [];
-        foreach (array_slice($accounts, 0, 20) as $acct) {
-            $acct = (array)$acct;
-            $loginraw  = $acct['login'] ?? '';
-            $emailraw  = $acct['email'] ?? '';
-            $userraw   = $acct['user'] ?? ''; // Some versions use 'user'.
-
-            // Old logic (buggy if login = full email).
-            $oldlocalpart = strtolower(trim($loginraw));
-
-            // New logic: strip @domain from login if it looks like a full email.
-            $newlocalpart = strtolower(trim($loginraw));
-            if (!empty($newlocalpart) && strpos($newlocalpart, '@') !== false) {
-                $newlocalpart = substr($newlocalpart, 0, strpos($newlocalpart, '@'));
-            }
-            if (empty($newlocalpart) && !empty($emailraw)) {
-                $newlocalpart = substr(strtolower($emailraw), 0, strpos($emailraw . '@', '@'));
-            }
-            if (empty($newlocalpart) && !empty($userraw)) {
-                $newlocalpart = strtolower(trim($userraw));
-                if (strpos($newlocalpart, '@') !== false) {
-                    $newlocalpart = substr($newlocalpart, 0, strpos($newlocalpart, '@'));
-                }
-            }
-
-            $parsed[] = [
-                'login_raw'     => $loginraw,
-                'email_raw'     => $emailraw,
-                'user_raw'      => $userraw,
-                'old_localpart' => $oldlocalpart,
-                'new_localpart' => $newlocalpart,
-            ];
-        }
-
-        return [
-            'success'          => true,
-            'domain_config'    => $this->domain,
-            'uapi_success'     => $uapiraw['success'],
-            'uapi_message'     => $uapiraw['message'],
-            'uapi_count'       => is_array($uapiraw['data']) ? count($uapiraw['data']) : 0,
-            'jsonapi_success'  => $jsonapiraw['success'],
-            'jsonapi_message'  => $jsonapiraw['message'],
-            'jsonapi_count'    => is_array($jsonapiraw['data']) ? count($jsonapiraw['data']) : 0,
-            'source_used'      => $source,
-            'total_accounts'   => count($accounts),
-            'sample_raw_5'     => $sampleraw,
-            'parsed_20'        => $parsed,
-        ];
-    }
-
-    /**
      * Test connectivity to the cPanel server.
      *
      * @return array
@@ -267,7 +189,7 @@ class cpanel_api {
             return ['success' => true, 'message' => get_string('demo_testconnection', 'local_studentemail')];
         }
         if (!$this->is_configured()) {
-            return ['success' => false, 'message' => 'cPanel not configured.'];
+            return ['success' => false, 'message' => get_string('error_nocpanel', 'local_studentemail')];
         }
         return $this->uapi_call('Email', 'list_pops', ['domain' => $this->domain]);
     }
@@ -295,7 +217,7 @@ class cpanel_api {
 
         $curl = new \curl(['ignoresecurity' => true]);
         $curl->setHeader(['Authorization: ' . $auth]);
-        $curl->setopt(['CURLOPT_TIMEOUT' => 30, 'CURLOPT_SSL_VERIFYPEER' => false, 'CURLOPT_SSL_VERIFYHOST' => 0]);
+        $curl->setopt(['CURLOPT_TIMEOUT' => 30] + self::tls_curl_options());
 
         // Pass params as array so Moodle's curl sets Content-Type correctly.
         $response = $curl->post($url, $params);
@@ -305,7 +227,7 @@ class cpanel_api {
         if ($curl->errno !== 0) {
             return [
                 'success' => false,
-                'message' => 'UAPI connection error (cURL ' . $curl->errno . '): ' . $curl->error,
+                'message' => get_string('error_cpanelconnect', 'local_studentemail', $curl->errno . ' ' . $curl->error),
                 'data' => null,
             ];
         }
@@ -355,17 +277,21 @@ class cpanel_api {
 
         $curl = new \curl(['ignoresecurity' => true]);
         $curl->setHeader(['Authorization: ' . $auth]);
-        $curl->setopt(['CURLOPT_TIMEOUT' => 30, 'CURLOPT_SSL_VERIFYPEER' => false, 'CURLOPT_SSL_VERIFYHOST' => 0]);
+        $curl->setopt(['CURLOPT_TIMEOUT' => 30] + self::tls_curl_options());
 
         $response = $curl->post($url, http_build_query($query));
 
         if ($curl->errno !== 0) {
-            return ['success' => false, 'message' => 'JSON API connection error: ' . $curl->error, 'data' => null];
+            return [
+                'success' => false,
+                'message' => get_string('error_cpanelconnect', 'local_studentemail', $curl->error),
+                'data' => null,
+            ];
         }
 
         $json = json_decode($response, true);
         if (json_last_error() !== JSON_ERROR_NONE) {
-            return ['success' => false, 'message' => 'JSON API invalid response', 'data' => null];
+            return ['success' => false, 'message' => get_string('error_cpanelresponse', 'local_studentemail'), 'data' => null];
         }
 
         // JSON API v2 success indicator.
@@ -374,10 +300,52 @@ class cpanel_api {
         $result = (int)($event['result'] ?? 0);
 
         if ($result !== 1) {
-            return ['success' => false, 'message' => 'JSON API error: ' . $reason, 'data' => null];
+            return ['success' => false, 'message' => get_string('error_cpanelapi', 'local_studentemail', $reason), 'data' => null];
         }
 
         $data = $json['cpanelresult']['data'] ?? null;
         return ['success' => true, 'message' => '', 'data' => $data];
+    }
+
+    /**
+     * TLS options for requests to the cPanel server.
+     *
+     * Certificates are always verified (peer and host name). A server that uses
+     * its own certificate authority works when the administrator sets the
+     * "Trusted CA certificate file" setting to that authority's PEM file.
+     *
+     * @return array curl options
+     */
+    public static function tls_curl_options(): array {
+        $options = ['CURLOPT_SSL_VERIFYPEER' => true, 'CURLOPT_SSL_VERIFYHOST' => 2];
+        $cafile = self::trusted_ca_file();
+        if ($cafile !== '') {
+            $options['CURLOPT_CAINFO'] = $cafile;
+        }
+        return $options;
+    }
+
+    /**
+     * TLS stream options for SMTP connections (PHPMailer SMTPOptions).
+     *
+     * @return array
+     */
+    public static function tls_stream_options(): array {
+        $ssl = ['verify_peer' => true, 'verify_peer_name' => true, 'allow_self_signed' => false];
+        $cafile = self::trusted_ca_file();
+        if ($cafile !== '') {
+            $ssl['cafile'] = $cafile;
+        }
+        return ['ssl' => $ssl];
+    }
+
+    /**
+     * The administrator's trusted CA file, when it is set and readable.
+     *
+     * @return string absolute path, or '' for the system trust store
+     */
+    public static function trusted_ca_file(): string {
+        $cafile = trim((string)get_config('local_studentemail', 'tls_cafile'));
+        return ($cafile !== '' && is_readable($cafile)) ? $cafile : '';
     }
 }
