@@ -78,5 +78,11 @@ function xmldb_local_studentemail_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120900, 'local', 'studentemail');
     }
 
+    if ($oldversion < 2026121800) {
+        // Stored mailbox passwords move to Moodle's encryption API.
+        (new \local_studentemail\email_manager())->reencrypt_legacy_passwords();
+        upgrade_plugin_savepoint(true, 2026121800, 'local', 'studentemail');
+    }
+
     return true;
 }

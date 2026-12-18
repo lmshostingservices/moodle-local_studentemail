@@ -29,9 +29,9 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_studentemail';
-$plugin->version   = 2026120900;
-$plugin->requires  = 2022041900; // Moodle 4.0+.
-$plugin->supported = [400, 503]; // Moodle 4.0 to 5.3.
+$plugin->version   = 2026121800;
+$plugin->requires  = 2023042400; // Moodle 4.2+.
+$plugin->supported = [402, 503]; // Moodle 4.2 to 5.3.
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release_prev = '1.5.41';
-$plugin->release   = '1.5.42'; // Demo mode with a built-in demo mail server.
+$plugin->release_prev = '1.5.42';
+$plugin->release   = '1.6.0'; // Moodle Marketplace review fixes.

@@ -1,0 +1,71 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_studentemail/webmail
+
+    Student "My Email" portal: shows the college address and mailbox password.
+
+    Context variables required for this template:
+    * hasaccount - Whether the student has an active mailbox.
+    * alert - Message shown when there is no active mailbox.
+    * alertclass - CSS modifier for the alert (none, suspended, archived).
+    * email - College email address.
+    * password - Mailbox password.
+    * webmailurl - Roundcube URL.
+
+    Example context (json):
+    {
+        "hasaccount": true,
+        "email": "jo.bloggs@students.example.edu",
+        "password": "Secret-123",
+        "webmailurl": "https://webmail.example.edu/"
+    }
+}}
+<div class="sem-portal" id="sem-webmail">
+    <div class="sem-portal-icon" aria-hidden="true">&#9993;</div>
+    <h2>{{#str}}webmail_title, local_studentemail{{/str}}</h2>
+    {{^hasaccount}}
+    <div class="sem-alert-box sem-alert-{{alertclass}}">{{alert}}</div>
+    {{/hasaccount}}
+    {{#hasaccount}}
+    <p class="sem-portal-sub">{{#str}}webmail_intro, local_studentemail{{/str}}</p>
+    <div class="sem-cred-card">
+        <div class="sem-cred-row">
+            <div class="sem-cred-label">{{#str}}webmail_emailaddress, local_studentemail{{/str}}</div>
+            <div class="sem-cred-value">
+                <span class="sem-cred-text" data-sem-value="email">{{email}}</span>
+                <button type="button" class="sem-copy-btn" data-sem-copy="email"
+                    title="{{#str}}webmail_copyemail, local_studentemail{{/str}}">{{#str}}webmail_copy, local_studentemail{{/str}}</button>
+            </div>
+        </div>
+        <div class="sem-cred-row">
+            <div class="sem-cred-label">{{#str}}webmail_password, local_studentemail{{/str}}</div>
+            <div class="sem-cred-value">
+                <span class="sem-cred-text sem-masked" data-sem-value="password" data-real="{{password}}">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</span>
+                <button type="button" class="sem-reveal-btn" data-sem-reveal="password"
+                    title="{{#str}}webmail_showhide, local_studentemail{{/str}}">{{#str}}webmail_show, local_studentemail{{/str}}</button>
+                <button type="button" class="sem-copy-btn" data-sem-copy="password"
+                    title="{{#str}}webmail_copypassword, local_studentemail{{/str}}">{{#str}}webmail_copy, local_studentemail{{/str}}</button>
+            </div>
+        </div>
+    </div>
+    <a href="{{webmailurl}}" target="_blank" rel="noopener noreferrer" class="sem-open-btn">
+        <span aria-hidden="true">&#128274;</span> {{#str}}webmail_open, local_studentemail{{/str}}
+    </a>
+    <p class="sem-hint">{{#str}}webmail_hint, local_studentemail{{/str}}</p>
+    {{/hasaccount}}
+</div>

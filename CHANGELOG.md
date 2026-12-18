@@ -7,6 +7,28 @@ Entries below v1.5.35 are reconstructed from the release notes carried in
 versions and have deliberately not been invented; only dates stated in the
 source are shown.
 
+## [v1.6.0] - 2026-12-18
+
+Fixes everything raised in the Moodle Marketplace review (MMRT-388).
+
+### Security
+- **Received mail can no longer run scripts.** Message bodies are cleaned with Moodle's HTML Purifier on the server, and again in the browser before they are put in the editor for Reply or Forward.
+- **A new or enrolled user is no longer linked to someone else's mailbox.** Creating an address that already exists on the mail server now stops and asks the administrator to confirm the link from the dashboard. The setting *Check for an existing mailbox before creating one* controls this.
+- **TLS certificates are now checked** for the cPanel API and SMTP. A new setting, *Trusted CA certificate file*, lets a site trust a private certificate authority.
+- No debug log is written to moodledata any more, and the SMTP conversation is no longer captured. `sem_send_debug.txt` from older versions can be deleted.
+- Mailbox passwords are encrypted with Moodle's encryption API (`\core\encryption`). Passwords stored by older versions are re-encrypted during the upgrade.
+
+### Changed
+- **Activation explained, and confirmed before credits are spent.** A new *Activation* page explains that a Marketplace purchase includes the activation (no credits used), shows the live price otherwise, and only spends credits after the administrator confirms that price. Site ID and API key settings were added. See the README.
+- The dashboard, the mailbox and the My Email page now use Mustache templates, AMD modules and the plugin's `styles.css` (scoped to the plugin's pages). No inline scripts or styles remain.
+- `ajax.php` is replaced by external functions (`local_studentemail_admin_*`, `local_studentemail_mailbox_*`). `mailbox_ajax.php` now only sends messages with attachments.
+- Every message is a language string.
+- The import diagnostic tools were removed.
+- Requires Moodle 4.2 or later (external functions use `core_external`).
+
+### Upgrade notes
+- Nothing to do. Existing mailboxes, links and settings are kept.
+
 ## [v1.5.42] - 2026-12-09
 
 ### Added

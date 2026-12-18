@@ -170,7 +170,7 @@ class demo_imap_client extends imap_client {
             ];
         }
 
-        $body = clean_text($row->body, FORMAT_HTML);
+        $body = html_cleaner::clean((string)$row->body);
         return [
             'msgno'       => (int)$row->id,
             'uid'         => (int)$row->id,

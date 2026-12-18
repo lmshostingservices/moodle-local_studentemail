@@ -1,0 +1,203 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_studentemail/mailbox
+
+    The student's mailbox (My Email). Behaviour is in local_studentemail/mailbox.
+
+    Example context (json):
+    {
+        "uploadurl": "https://example.com/local/studentemail/mailbox_ajax.php",
+        "sesskey": "abc",
+        "email": "sam@students.example.edu",
+        "name": "Sam Student",
+        "initial": "S",
+        "cansend": true,
+        "signature": "Sam"
+    }
+}}
+<div id="sem-mailbox" class="sem-mailbox"
+  data-upload="{{uploadurl}}"
+  data-sesskey="{{sesskey}}"
+  data-email="{{email}}"
+  data-name="{{name}}"
+  data-cansend="{{#cansend}}1{{/cansend}}{{^cansend}}0{{/cansend}}"
+  data-signature="{{signature}}">
+  <button class="sem-mob-toggle" id="sem-mob-toggle" data-sem-action="toggleSidebar" aria-label="{{#str}} menu, local_studentemail {{/str}}">
+    <span class="sem-mob-bar"></span>
+    <span class="sem-mob-bar"></span>
+    <span class="sem-mob-bar"></span>
+  </button>
+  <div class="sem-mob-overlay" id="sem-mob-overlay" data-sem-action="closeSidebar"></div>
+  <aside class="sem-sidebar" id="sem-sidebar">
+    <div class="sem-sidebar-header">
+      <div class="sem-sidebar-avatar" id="sem-avatar">
+{{initial}}      </div>
+      <div class="sem-sidebar-identity">
+        <div class="sem-sidebar-name">{{name}}</div>
+        <div class="sem-sidebar-email">{{email}}</div>
+      </div>
+    </div>
+{{#cansend}}
+    <button class="sem-compose-btn" id="sem-compose-btn" data-sem-action="openCompose">
+      <span class="sem-compose-icon">&#9998;</span>
+{{#str}} compose, local_studentemail {{/str}}    </button>
+{{/cansend}}
+    <nav class="sem-folders" id="sem-folders">
+      <div id="sem-all-folders"><div class="sem-folder-loading">{{#str}} loading_folders, local_studentemail {{/str}}</div></div>
+    </nav>
+    <div class="sem-sidebar-footer">
+      <div class="sem-sidebar-foot-email">{{email}}</div>
+    </div>
+  </aside>
+  <main class="sem-main" id="sem-main">
+    <div class="sem-list-pane" id="sem-list-pane">
+      <div class="sem-list-toolbar">
+        <div class="sem-folder-title-wrap">
+          <span class="sem-folder-title" id="sem-folder-title">{{#str}} folder_inbox, local_studentemail {{/str}}</span>
+          <span class="sem-hidden sem-folder-unread-badge" id="sem-folder-unread"></span>
+        </div>
+        <div class="sem-search-wrap">
+          <input type="text" class="sem-search-input" id="sem-search-input"
+            placeholder="{{#str}} mailbox_search_placeholder, local_studentemail {{/str}}">
+          <button class="sem-search-btn" data-sem-action="triggerSearch" title="{{#str}} search, local_studentemail {{/str}}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </button>
+          <button class="sem-hidden sem-search-clear" id="sem-search-clear" data-sem-action="clearSearch" title="{{#str}} search_clear, local_studentemail {{/str}}">&#10005;</button>
+        </div>
+        <button class="sem-refresh-btn" data-sem-action="refreshFolder" title="{{#str}} refresh, local_studentemail {{/str}}">&#8635;</button>
+      </div>
+      <div class="sem-message-list" id="sem-message-list">
+        <div class="sem-loading" id="sem-list-loading">
+          <div class="sem-spinner"></div>
+          <span>{{#str}} loading_messages, local_studentemail {{/str}}</span>
+        </div>
+      </div>
+      <div class="sem-hidden sem-pagination" id="sem-pagination">
+        <button class="sem-page-btn" id="sem-page-prev" data-sem-action="prevPage" disabled>&#8592; {{#str}} previous, local_studentemail {{/str}}</button>
+        <span class="sem-page-info" id="sem-page-info"></span>
+        <button class="sem-page-btn" id="sem-page-next" data-sem-action="nextPage">{{#str}} next, local_studentemail {{/str}} &#8594;</button>
+      </div>
+    </div>
+    <div class="sem-hidden sem-detail-pane" id="sem-detail-pane">
+      <div class="sem-detail-toolbar">
+        <button class="sem-back-btn" data-sem-action="closeMessage">
+          &#8592; {{#str}} back_to_inbox, local_studentemail {{/str}}        </button>
+        <div class="sem-detail-actions">
+{{#cansend}}
+          <button class="sem-action-btn" id="sem-reply-btn" data-sem-action="openReply">&#8617; {{#str}} compose_reply, local_studentemail {{/str}}</button>
+          <button class="sem-action-btn" id="sem-replyall-btn" data-sem-action="openReplyAll">&#8617;&#8617; {{#str}} replyall_short, local_studentemail {{/str}}</button>
+          <button class="sem-action-btn" id="sem-forward-btn" data-sem-action="openForward">&#8618; {{#str}} compose_forward, local_studentemail {{/str}}</button>
+{{/cansend}}
+          <div class="sem-move-wrap" id="sem-move-wrap">
+            <button class="sem-action-btn" id="sem-move-btn" data-sem-action="toggleMoveMenu">{{#str}} move, local_studentemail {{/str}} &#9660;</button>
+            <div class="sem-hidden sem-move-menu" id="sem-move-menu"></div>
+          </div>
+          <button class="sem-action-btn" id="sem-markunread-btn" data-sem-action="markUnread">&#9679; {{#str}} markunread, local_studentemail {{/str}}</button>
+          <button class="sem-action-btn sem-action-delete" id="sem-delete-btn" data-sem-action="deleteCurrentMessage">&#128465; {{#str}} delete, local_studentemail {{/str}}</button>
+        </div>
+      </div>
+      <div class="sem-detail-header" id="sem-detail-header"></div>
+      <div class="sem-detail-body" id="sem-detail-body">
+        <div class="sem-hidden sem-loading" id="sem-detail-loading">
+          <div class="sem-spinner"></div>
+          <span>{{#str}} loading_message, local_studentemail {{/str}}</span>
+        </div>
+        <div id="sem-detail-content"></div>
+      </div>
+      <div class="sem-hidden sem-attachments-panel" id="sem-attachments-panel">
+        <div class="sem-attachments-label">&#128206; {{#str}} attachments, local_studentemail {{/str}}</div>
+        <div class="sem-attachments-list" id="sem-attachments-list"></div>
+      </div>
+    </div>
+    <div class="sem-hidden sem-compose-backdrop" id="sem-compose-backdrop" data-sem-action="closeCompose"></div>
+    <div class="sem-hidden sem-compose-pane" id="sem-compose-pane">
+      <div class="sem-compose-header">
+        <span id="sem-compose-title">{{#str}} compose, local_studentemail {{/str}}</span>
+        <button class="sem-compose-close" data-sem-action="closeCompose">&#10005;</button>
+      </div>
+      <div class="sem-compose-form">
+        <div class="sem-compose-field">
+          <label class="sem-compose-label" for="sem-compose-to">{{#str}} field_to, local_studentemail {{/str}}</label>
+          <input type="text" class="sem-compose-input" id="sem-compose-to"
+            placeholder="{{#str}} field_to_placeholder, local_studentemail {{/str}}">
+        </div>
+        <div class="sem-compose-field">
+          <label class="sem-compose-label" for="sem-compose-cc">{{#str}} field_cc, local_studentemail {{/str}}</label>
+          <input type="text" class="sem-compose-input" id="sem-compose-cc"
+            placeholder="{{#str}} field_cc_placeholder, local_studentemail {{/str}}">
+        </div>
+        <div class="sem-compose-field">
+          <label class="sem-compose-label" for="sem-compose-subject">{{#str}} field_subject, local_studentemail {{/str}}</label>
+          <input type="text" class="sem-compose-input" id="sem-compose-subject">
+        </div>
+        <div class="sem-rte-toolbar" id="sem-rte-toolbar">
+          <button type="button" class="sem-rte-btn" data-sem-action="execCmd" data-sem-arg="bold" title="{{#str}} rte_bold, local_studentemail {{/str}}"><b>B</b></button>
+          <button type="button" class="sem-rte-btn" data-sem-action="execCmd" data-sem-arg="italic" title="{{#str}} rte_italic, local_studentemail {{/str}}"><i>I</i></button>
+          <button type="button" class="sem-rte-btn" data-sem-action="execCmd" data-sem-arg="underline" title="{{#str}} rte_underline, local_studentemail {{/str}}"><u>U</u></button>
+          <div class="sem-rte-divider"></div>
+          <button type="button" class="sem-rte-btn" data-sem-action="insertOrderedList" title="{{#str}} rte_numbered, local_studentemail {{/str}}">1.</button>
+          <button type="button" class="sem-rte-btn" data-sem-action="insertUnorderedList" title="{{#str}} rte_bullets, local_studentemail {{/str}}">&#8226;</button>
+          <div class="sem-rte-divider"></div>
+          <button type="button" class="sem-rte-btn" data-sem-action="insertLink" title="{{#str}} rte_link, local_studentemail {{/str}}">&#128279;</button>
+          <button type="button" class="sem-rte-btn" data-sem-action="execCmd" data-sem-arg="removeFormat" title="{{#str}} rte_clear, local_studentemail {{/str}}">Tx</button>
+          <div class="sem-rte-divider"></div>
+          <button type="button" class="sem-rte-btn" data-sem-action="triggerAttach" title="{{#str}} rte_attach, local_studentemail {{/str}}">&#128206;</button>
+          <input class="sem-hidden" type="file" id="sem-attach-input" multiple>
+        </div>
+        <div class="sem-hidden sem-attach-chips" id="sem-attach-chips"></div>
+        <div class="sem-compose-editor-wrap">
+          <div contenteditable="true" id="sem-compose-editor"
+            class="sem-compose-editor"
+            data-placeholder="{{#str}} compose_placeholder, local_studentemail {{/str}}"></div>
+        </div>
+        <div class="sem-sig-strip" id="sem-sig-strip">
+          <div class="sem-sig-label">
+            <span>{{#str}} signature, local_studentemail {{/str}}</span>
+            <button type="button" class="sem-sig-edit-btn" id="sem-sig-edit-btn" data-sem-action="openSigEdit">{{#str}} edit, local_studentemail {{/str}}</button>
+          </div>
+          <div class="sem-sig-preview" id="sem-sig-preview"></div>
+          <div class="sem-hidden sem-sig-editor-wrap" id="sem-sig-editor-wrap">
+            <textarea class="sem-sig-textarea" id="sem-sig-textarea"
+              placeholder="{{#str}} signature_placeholder, local_studentemail {{/str}}" rows="4"></textarea>
+            <div class="sem-sig-editor-actions">
+              <button type="button" class="sem-sig-save-btn" data-sem-action="saveSignature">{{#str}} signature_save, local_studentemail {{/str}}</button>
+              <button type="button" class="sem-cancel-btn" data-sem-action="closeSigEdit">{{#str}} cancel, core {{/str}}</button>
+              <span class="sem-hidden sem-sig-saved-msg" id="sem-sig-saved-msg">{{#str}} signature_saved, local_studentemail {{/str}}</span>
+            </div>
+          </div>
+        </div>
+        <div class="sem-compose-footer">
+          <button class="sem-send-btn" data-sem-action="sendMessage">
+            <span id="sem-send-label">{{#str}} send, local_studentemail {{/str}}</span>
+          </button>
+          <button class="sem-savedraft-btn" data-sem-action="saveDraftNow">
+            <span id="sem-savedraft-label">{{#str}} savedraft, local_studentemail {{/str}}</span>
+          </button>
+          <button class="sem-cancel-btn" data-sem-action="discardCompose">{{#str}} discard, local_studentemail {{/str}}</button>
+          <span class="sem-send-status" id="sem-send-status"></span>
+          <span class="sem-draft-status" id="sem-draft-status"></span>
+        </div>
+      </div>
+    </div>
+    <div class="sem-hidden sem-draft-recover" id="sem-draft-recover">
+      <span class="sem-draft-recover-text" id="sem-draft-recover-text">{{#str}} draft_unsaved, local_studentemail {{/str}}</span>
+      <button class="sem-draft-recover-btn" data-sem-action="restoreLocalDraft">{{#str}} restore, local_studentemail {{/str}}</button>
+      <button class="sem-draft-recover-dismiss" data-sem-action="dismissLocalDraft">{{#str}} discard, local_studentemail {{/str}}</button>
+    </div>
+  </main>
+</div>

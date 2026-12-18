@@ -1,0 +1,83 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_studentemail/unlock
+
+    Activation page: how the Moodle Marketplace purchase or LMS Labs credits activate the plugin.
+
+    Example context (json):
+    {
+        "intro": "One-time activation",
+        "unlocked": false,
+        "statuslabel": "Not activated",
+        "checkedat": "1 January 2026, 10:00",
+        "balance": "120 credits",
+        "price": 50,
+        "haveprice": true,
+        "hascredentials": true,
+        "settingsurl": "https://example.com/admin/settings.php?section=local_studentemail",
+        "actionurl": "https://example.com/local/studentemail/unlock.php",
+        "sesskey": "abc"
+    }
+}}
+<div class="local-studentemail-unlock">
+    <p class="lead">{{intro}}</p>
+    <div class="card mb-3">
+        <div class="card-body">
+            <h3 class="h5 card-title">{{#str}} unlock_status, local_studentemail {{/str}}</h3>
+            <p>
+                {{#unlocked}}<span class="badge bg-success badge-success">{{statuslabel}}</span>{{/unlocked}}
+                {{^unlocked}}<span class="badge bg-warning badge-warning">{{statuslabel}}</span>{{/unlocked}}
+                {{#checkedat}}<span class="text-muted small">{{#str}} unlock_checkedat, local_studentemail, {{checkedat}} {{/str}}</span>{{/checkedat}}
+            </p>
+            {{#balance}}<p>{{#str}} unlock_balance, local_studentemail, {{balance}} {{/str}}</p>{{/balance}}
+            {{^unlocked}}
+                <form method="post" action="{{actionurl}}">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <button type="submit" name="action" value="check" class="btn btn-secondary">{{#str}} unlock_check, local_studentemail {{/str}}</button>
+                    {{#hascredentials}}{{#haveprice}}
+                        <button type="submit" name="action" value="confirm" class="btn btn-primary">{{#str}} unlock_button, local_studentemail {{/str}}</button>
+                    {{/haveprice}}{{/hascredentials}}
+                </form>
+                {{^hascredentials}}<p class="mt-2">{{#str}} unlock_nocredentials, local_studentemail, {{settingsurl}} {{/str}}</p>{{/hascredentials}}
+                {{#hascredentials}}{{^haveprice}}<p class="mt-2">{{#str}} unlock_noprice, local_studentemail {{/str}}</p>{{/haveprice}}{{/hascredentials}}
+            {{/unlocked}}
+        </div>
+    </div>
+    <div class="card mb-3">
+        <div class="card-body">
+            <h3 class="h5 card-title">{{#str}} unlock_marketplace_title, local_studentemail {{/str}}</h3>
+            <p>{{#str}} unlock_marketplace_intro, local_studentemail {{/str}}</p>
+            <ol>
+                <li>{{#str}} unlock_step1, local_studentemail {{/str}}</li>
+                <li>{{#str}} unlock_step2, local_studentemail {{/str}}</li>
+                <li>{{#str}} unlock_step3, local_studentemail, {{settingsurl}} {{/str}}</li>
+                <li>{{#str}} unlock_step4, local_studentemail {{/str}}</li>
+            </ol>
+            <p>{{#str}} unlock_marketplace_support, local_studentemail {{/str}}</p>
+        </div>
+    </div>
+    <div class="card mb-3">
+        <div class="card-body">
+            <h3 class="h5 card-title">{{#str}} unlock_credits_title, local_studentemail {{/str}}</h3>
+            <p>
+                {{#haveprice}}{{#str}} unlock_credits_text, local_studentemail, {{price}} {{/str}}{{/haveprice}}
+                {{^haveprice}}{{#str}} unlock_credits_text_noprice, local_studentemail {{/str}}{{/haveprice}}
+            </p>
+        </div>
+    </div>
+</div>
